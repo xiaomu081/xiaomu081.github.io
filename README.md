@@ -60,17 +60,20 @@ https://<你的用户名>.github.io/<仓库名>/
 
 点「生成」→「下载 .html」，把文件放进 `posts/`，再把「首页条目」那个 `<li>` 粘到 `index.html` 的 `<ul class="posts">` 里面，push 即可。
 
-### 直接发布（需要 GitHub Token）
+### 直接发布（需要博客主登录）
 
-展开页面底部的「直接发布到 GitHub」：
+页面底部是「发布」区，没登录时只有一个登录按钮。
 
-1. 填仓库 `owner/name`、分支、Token
-2. 点「提交到仓库」，工具会依次：校验仓库权限 → 检查同名文件 → 提交文章 → 读 `index.html` 插入 `<li>` → 回写
-3. Actions 跑完后一分钟内上线
+1. 点右上角（或发布区里的）「博客主登录」，把 Token 粘进弹窗，点登录
+2. 校验通过后发布区展开，仓库已预填 `xiaomu081/xiaomu081.github.io`，分支 `main`
+3. 点「提交到仓库」，工具会依次：校验仓库权限 → 检查同名文件 → 提交文章 → 读 `index.html` 插入 `<li>` → 回写
+4. 约 1 分钟后 Pages 重建完成，线上可见
+
+**登录是怎么存的**：默认写进 `localStorage`，下次打开自动登录（打开时会静默调一次 `/user` 校验 token 是否还有效，失效就退回未登录并提示）。不想长期保留就把弹窗里「在这台浏览器保持登录」取消勾选，改成 `sessionStorage`，关掉浏览器即退出。登录态只在这台浏览器，不涉及任何后端。
 
 **怎么拿 Token**：GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → 新建，Repository access 只选这一个仓库，Permissions 只勾 **Contents: Read and write**。不要用 classic token 的全部权限。
 
-**安全说明**：Token 只保存在当前浏览器的 localStorage，只发往 `api.github.com`。但仍然建议用细粒度 token 并在不用时删掉；公共电脑上别勾「记住」。
+**安全说明**：Token 只保存在当前浏览器的存储里，只发往 `api.github.com`。前端登录拦不住别人打开这个页面（页面是公开的），但别人填自己的 Token 只能动他自己有权限的仓库，动不了这里——真正的边界是 Token 的权限范围。仍然建议用细粒度 Token，不用时删掉。
 
 **发布失败怎么办**：日志里会写清卡在哪一步。文章已提交但首页更新失败时，`index.html` 会保持原样，手动粘贴列表条目即可，不会出现半坏状态。
 
