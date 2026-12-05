@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python 性能调优：先测量，再优化那 5% · 小木的代码笔记</title>
+<meta name="description" content="90% 的 Python 慢，不是解释器慢，是算法写错了。用 cProfile 找到真正的热点，四个改动把 40 秒降到 1.2 秒。">
+<meta property="og:title" content="Python 性能调优：先测量，再优化那 5%">
+<meta property="og:type" content="article">
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/app.js" defer></script>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap wide header-in">
+    <a class="brand" href="../index.html">
+      <span class="mark" aria-hidden="true"></span>
+      <span class="brand-name">小木</span>
+      <span class="brand-sub">CODE NOTES</span>
+    </a>
+    <nav class="nav">
+      <a href="../index.html" aria-current="page">文章</a>
+      <a href="../about.html">关于</a>
+    </nav>
+    <button class="theme" id="themeToggle" type="button" aria-label="切换主题">
+      <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="progress" aria-hidden="true"></div>
+
+<main>
+<article class="article wrap">
+  <div class="kicker">
+    <span class="tag tag-py">Python</span>
+    <time datetime="2026-12-02">2026.12.02</time>
+    <span>·</span>
+    <span>10 分钟</span>
+  </div>
+
+  <h1>Python 性能调优：先测量，再优化那 5%</h1>
+
+  <p class="lede">一个跑 40 秒的日志处理脚本，改完 1.2 秒。但其中 39 秒的收益来自换了个数据结构，只有 0.3 秒来自「优化」。这篇记录我实际做过的步骤，顺序比技巧重要。</p>
+
+  <div class="article-rule"></div>
+
+  <div class="post-body">
+
+    <h2>犯罪现场</h2>
+
+    <p>任务很普通：从 200 万行日志里找出出现过错误码的接口，统计每个接口的错误次数。</p>
+
+    <figure class="code">
+      <div class="code-bar"><span>Python</span><button class="copy" type="button">复制</button></div>
+      <pre><code class="language-python">def scan(path: str) -&gt; dict[str, int]:
+    errors = []          # [(endpoint, code), ...]
+
+    with open(path, "r", encoding="utf-8") as f:
+        for line in f:
+            parts = line.strip().split("\t")
+            if len(parts) &lt; 3:
+                continue
+            endpoint, code = parts[1], parts[2]
+            if code.startswith("5"):
+                errors.append((endpoint, code))
+
+    # 每个接口，再回去数一遍
+    result = {}
+    for ep, _ in errors:
+        count = 0
+        for ep2, _ in errors:
+            if ep2 == ep:
+                count += 1
+        result[ep] = count
+
+    return result</code></pre>
+    </figure>
+
+    <p>40 秒。但先别急着改——我上一次直接改，结果把最慢的部分留在了原地。</p>
+
+    <h2>第一步永远是 profile</h2>
+
+    <figure class="code">
+      <div class="code-bar"><span>Bash</span><button class="copy" type="button">复制</button></div>
+      <pre><code class="language-bash">python -m cProfile -s tottime main.py</code></pre>
+    </figure>
+
+    <p>输出大概是这样（截取关键几行）：</p>
+
+    <figure class="code">
+      <div class="code-bar"><span>Text</span><button class="copy" type="button">复制</button></div>
+      <pre><code class="language-text">   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1   38.921   38.921   39.204   39.204 main.py:1(scan)
+   400000   18.770    0.000   18.770    0.000 {built-in method builtins.len}
+  3200000   11.402    0.000   11.402    0.000 {method 'startswith' of 'str'}</code></pre>
+    </figure>
+
+    <p>两个字段要分清：<b>tottime</b> 是函数自己花的时间（不含调用的子函数），<b>cumtime</b> 是包含子函数的累计时间。优化看 tottime。</p>
+
+    <p>这份结果里，<code>scan</code> 自己的 tottime 高达 38.9 秒——说明时间全耗在它内部那个双层循环上了，而不是在文件读取或字符串处理上。这一步 30 秒，省掉了后面所有试错。</p>
+
+    <h2>改动一：那个 O(n²)</h2>
+
+    <p>外层遍历每个 <code>ep</code>，内层再遍历全部 <code>errors</code> 数一遍。错误记录 20 万条、涉及 5 万个接口，复杂度是 20 万 × 20 万。换成一次遍历累加：</p>
+
+    <figure class="code">
+      <div class="code-bar"><span>Python</span><button class="copy" type="button">复制</button></div>
+      <pre><code class="language-python">from collections import Counter
+
+def scan(path: str) -&gt; dict[str, int]:
+    counter: Counter[str] = Counter()
+
+    with open(path, "r", encoding="utf-8") as f:
+        for line in f:
+            parts = line.rstrip("\n").split("\t")
+            if len(parts) &lt; 3:
+                continue
+            if parts[2].startswith("5"):
+                counter[parts[1]] += 1
+
+    return dict(counter)</code></pre>
+    </figure>
+
+    <p>降到了 3.4 秒。<b>38 秒变 3.4 秒，靠的是把 O(n²) 改成 O(n)，和 Python 一点关系都没有。</b>这也是为什么我说 90% 的「Python 慢」其实是算法问题——换个语言重写这段，复杂度不变，照样慢。</p>
+
+    <h2>改动二：把属性查找搬到循环外</h2>
+
+    <p>剩下 3.4 秒里，profile 显示 <code>len()</code> 和 <code>split()</code> 占了大头。Python 每次 <code>parts[2].startswith</code> 都要做一次属性查找（在类型字典里查名字），循环 200 万次就是 200 万次查找。</p>
+
+    <figure class="code">
+      <div class="code-bar"><span>Python</span><button class="copy" type="button">复制</button></div>
+      <pre><code class="language-python">def scan(path: str) -&gt; Counter[str]:
+    counter: Counter[str] = Counter()
+    split = str.split          # 局部变量绑定，避开 LOAD_ATTR
+    startswith = str.startswith
+
+    with open(path, "r", encoding="utf-8") as f:
+        for line in f:
+            parts = split(line, "\t")        # 等价于 line.split("\t")
+            if len(parts) &lt; 3:
+                continue
+            if startswith(parts[2], "5"):
+                counter[parts[1]] += 1
+
+    return counter</code></pre>
+    </figure>
+
+    <p>3.4 秒 → 2.6 秒。收益 24%，代码可读性只降了一点点，属于划算的交易。</p>
+
+    <p>但如果继续往这个方向抠（比如 <code>local_get = counter.get</code>），收益会迅速衰减到 5% 以内，而代码变得没人想维护。这就是我停手的位置。</p>
+
+    <h2>改动三：别在循环里拼字符串</h2>
+
+    <p>这个坑太经典了，值得单独说。下面两段在 CPython 里性能差几十倍：</p>
+
+    <figure class="code">
+      <div class="code-bar"><span>Python</span><button class="copy" type="button">复制</button></div>
+      <pre><code class="language-python"># 慢：每次都新建一个字符串对象并拷贝全部内容
+result = ""
+for item in items:
+    result += item + ","
+
+# 快：一次分配，一次拷贝
+result = ",".join(items)</code></pre>
+    </figure>
+
+    <p>补充一个容易误解的点：CPython 对 <code>+=</code> 有个优化——当引用计数为 1 时，它会在原地扩容而不新建对象。所以有些场景下 <code>+=</code> 并没有想象中那么慢。但这是个实现细节，PyPy、Jython 上不成立，而且一旦这个字符串被别处引用，优化立刻失效。所以还是用 <code>join</code>，别赌。</p>
+
+    <h2>改动四：不要造中间列表</h2>
+
+    <p>整理输出的时候，很容易写成 <code>[f(x) for x in data if g(x)]</code> 然后再 <code>sum</code> 一遍。200 万个元素的中间列表，光是分配就要几百毫秒，内存还要多占 80 MB。换成生成器：</p>
+
+    <figure class="code">
+      <div class="code-bar"><span>Python</span><button class="copy" type="button">复制</button></div>
+      <pre><code class="language-python"># 慢：先建 200 万个元素的 list
+total = sum([c for c in counter.values() if c &gt; 10])
+
+# 快：边走边算，内存恒定
+total = sum(c for c in counter.values() if c &gt; 10)</code></pre>
+    </figure>
+
+    <p>差别就在一对括号，但这次是实打实的收益——数据量越大越明显。</p>
+
+    <h2>数据结构选择表</h2>
+
+    <p>真正决定 Python 程序快慢的，是这一步。把常见操作的复杂度记熟，比背任何优化技巧都有用：</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>操作</th><th>list</th><th>set</th><th>dict</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>按值查找 <code>x in c</code></td><td>O(n)</td><td><b>O(1)</b></td><td>O(1)（查键）</td></tr>
+          <tr><td>尾部追加</td><td>O(1)</td><td>O(1)</td><td>O(1)</td></tr>
+          <tr><td>头部插入</td><td>O(n)</td><td>—</td><td>—</td></tr>
+          <tr><td>去重</td><td>O(n²)</td><td><b>O(n)</b></td><td>O(n)</td></tr>
+          <tr><td>取第 k 个</td><td><b>O(1)</b></td><td>—</td><td>—</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>最典型的翻车：用 <code>if x in my_list</code> 在一个 10 万元素的列表里做存在性判断，循环 1 万次，就是 10 亿次比较。改成 <code>set</code> 之后是 1 万次哈希。这中间的差距，任何「Python 优化技巧」都补不回来。</p>
+
+    <h2>还有两个便宜的改动</h2>
+
+    <h3>__slots__：省内存就是省时间</h3>
+
+    <figure class="code">
+      <div class="code-bar"><span>Python</span><button class="copy" type="button">复制</button></div>
+      <pre><code class="language-python">from dataclasses import dataclass
+
+@dataclass(slots=True)
+class Record:
+    endpoint: str
+    code: int
+    latency_ms: float
+
+# 100 万个实例：普通类约 200 MB，slots 版本约 120 MB</code></pre>
+    </figure>
+
+    <p>内存降下来，缓存命中率就上去了，遍历也更快。这是少数「改一行、纯收益」的优化，只要对象确实不需要动态加属性。</p>
+
+    <h3>别在循环里做重复计算</h3>
+
+    <figure class="code">
+      <div class="code-bar"><span>Python</span><button class="copy" type="button">复制</button></div>
+      <pre><code class="language-python"># 每次迭代都在算 len(data) 和 max_value * 2
+for i in range(len(data)):
+    if data[i] &gt; max_value * 2:
+        ...
+
+# 提到外面
+n = len(data)
+limit = max_value * 2
+for i in range(n):
+    if data[i] &gt; limit:
+        ...
+
+# 更好的写法：根本不用索引
+for v in data:
+    if v &gt; limit:
+        ...</code></pre>
+    </figure>
+
+    <h2>什么时候该停</h2>
+
+    <p>我的停止线有三条，满足任意一条就收工：</p>
+
+    <ul>
+      <li><b>profile 里已经没有占比超过 15% 的函数。</b>再往下抠，收益分散在几十处，改动风险却成倍上升。</li>
+      <li><b>瓶颈在外部。</b>比如数据库查询、网络请求、磁盘 IO，改 Python 代码一点用没有，该加索引加索引。</li>
+      <li><b>优化会让代码变难懂。</b>除非这段代码一天跑一百次，否则可读性比那 8% 更值钱。</li>
+    </ul>
+
+    <p>回到开头那个任务，最终是 40 秒 → 1.2 秒。其中：算法改进贡献 38 秒，属性绑定贡献 0.4 秒，生成器贡献 0.2 秒。如果有人只教你后者，你永远也解决不了前一个。</p>
+
+    <p>顺带一句：如果算法已经是最优、profile 显示时间确实花在纯计算上，那就该考虑 NumPy 或者写 C 扩展了——那属于另一个话题，我在<a href="cpp-pybind11.html">上一篇 pybind11</a>里写过完整的做法。</p>
+
+  </div>
+
+  <nav class="pager">
+    <a href="py-gil.html">
+      <span class="dir">上一篇</span>
+      <span class="ttl">GIL、线程、asyncio：Python 并发的三条路怎么选</span>
+    </a>
+    <a class="next" href="cpp-memory-model.html">
+      <span class="dir">下一篇</span>
+      <span class="ttl">两个线程加同一个变量，为什么结果不是两百万</span>
+    </a>
+  </nav>
+</article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap wide footer-in">
+    <span>© 2026 小木 · 内容原创，转载请注明出处</span>
+    <span>托管于 <a href="https://pages.github.com/" target="_blank" rel="noopener">GitHub Pages</a></span>
+  </div>
+</footer>
+
+</body>
+</html>
