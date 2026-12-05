@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>类型标注与 dataclass：让错误提前到写代码的时候 · 小木的代码笔记</title>
+<meta name="description" content="Python 不会因为你写了 : int 就检查类型。但打开 pyright 之后，一行标注能砍掉一半低级错误，dataclass 再把样板代码砍掉。">
+<meta property="og:title" content="类型标注与 dataclass：让错误提前到写代码的时候">
+<meta property="og:type" content="article">
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/app.js" defer></script>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap wide header-in">
+    <a class="brand" href="../index.html">
+      <span class="mark" aria-hidden="true"></span>
+      <span class="brand-name">小木</span>
+      <span class="brand-sub">CODE NOTES</span>
+    </a>
+    <nav class="nav">
+      <a href="../index.html" aria-current="page">文章</a>
+      <a href="../about.html">关于</a>
+    </nav>
+    <button class="theme" id="themeToggle" type="button" aria-label="切换主题">
+      <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="progress" aria-hidden="true"></div>
+
+<main>
+<article class="article wrap">
+  <div class="kicker">
+    <span class="tag tag-py">Python</span>
+    <time datetime="2026-11-19">2026.11.19</time>
+    <span>·</span>
+    <span>9 分钟</span>
+  </div>
+
+  <h1>类型标注与 dataclass：让错误提前到写代码的时候</h1>
+
+  <p class="lede">标注在运行时是装饰品，一个字节都不会检查。但只要配一个静态检查器，它就能在你按下运行之前，把「传了个字符串进去」这类错误指出来。</p>
+
+  <div class="article-rule"></div>
+
+  <div class="post-body">
+
+    <h2>先看一个不会报错的 bug</h2>
+
+    <figure class="code">
+      <div class="code-bar"><span>Python</span><button class="copy" type="button">复制</button></div>
+      <pre><code class="language-python">def apply_discount(price, rate):
+    return price * (1 - rate)
+
+print(apply_discount(100, 0.2))    # 80.0
+print(apply_discount("100", 0.2))  # TypeError，还好
+print(apply_discount(100, "0.2"))  # 又 TypeError</code></pre>
+    </figure>
+
+    <p>这两个还好，会当场炸。真正难查的是这种：</p>
+
+    <figure class="code">
+      <div class="code-bar"><span>Python</span><button class="copy" type="button">复制</button></div>
+      <pre><code class="language-python">def average(values):
+    return sum(values) / len(values)
+
+average([])          # ZeroDivisionError
+average([1, 2, 3])   # 2.0
+average("123")       # TypeError，这里还不错
+
+# 但如果传的是 None 呢？在几层调用之后才炸，
+# 栈里已经看不出是谁传错的</code></pre>
+    </figure>
+
+    <p>Python 的动态类型给了灵活性，代价是<b>错误发生的位置和出错的位置离得很远</b>。类型标注要解决的就是这个距离问题。</p>
+
+    <h2>标注是写给检查器看的</h2>
+
+    <p>写上一行标注，运行时的行为没有任何变化：</p>
+
+    <figure class="code">
+      <div class="code-bar"><span>Python</span><button class="copy" type="button">复制</button></div>
+      <pre><code class="language-python">def average(values: list[float]) -&gt; float:
+    return sum(values) / len(values)
+
+# 运行时依然是合法的，照样算得出来
+print(average([1, 2, 3]))   # 2.0
+
+# 也依然不会拦住错误输入
+print(average([]))          # ZeroDivisionError，标注不管这个</code></pre>
+    </figure>
+
+    <p>标注真正的使用者是 <code>mypy</code> 或 <code>pyright</code> 这类静态检查器。它们不运行代码，只读源码和标注，推断每个表达式的类型，然后告诉你哪一行对不上。</p>
+
+    <p>安装和运行都很轻：</p>
+
+    <figure class="code">
+      <div class="code-bar"><span>Bash</span><button class="copy" type="button">复制</button></div>
+      <pre><code class="language-bash">pip install pyright
+pyright src/
+
+# 或者用 mypy
+pip install mypy
+mypy src/ --strict</code></pre>
+    </figure>
+
+    <p>第一次在旧项目上跑 <code>--strict</code>，通常会出来几百条错误，别慌——这恰好是项目里所有「靠运气」的地方。</p>
+
+    <h2>最常用的几种写法</h2>
+
+    <figure class="code">
+      <div class="code-bar"><span>Python</span><button class="copy" type="button">复制</button></div>
+      <pre><code class="language-python">from collections.abc import Callable, Iterable, Sequence
+
+# 容器：写元素类型，不写具体实现
+def total(prices: Sequence[float]) -&gt; float:
+    return sum(prices)
+
+# 可能是 None
+def find_user(uid: int) -&gt; dict[str, str] | None:
+    return USERS.get(uid)
+
+# 可调用对象
+def retry(fn: Callable[[int], str], times: int = 3) -&gt; str:
+    for _ in range(times):
+        try:
+            return fn(0)
+        except RuntimeError:
+            continue
+    raise RuntimeError("all retries failed")
+
+# 字典结构（3.9+ 的内置泛型）
+Config = dict[str, str | int | bool]</code></pre>
+    </figure>
+
+    <p>几个约定俗成的规矩：参数用<b>最宽的</b>类型（<code>Iterable</code>、<code>Sequence</code>），返回值用<b>最具体的</b>类型（<code>list</code>、<code>dict</code>）。这样调用方好接，实现方也好改。</p>
+
+    <p><code>Sequence</code> 比 <code>list</code> 好在哪？它接受 <code>tuple</code> 和字符串，也能接受 <code>list</code>，而且声明了「我只读不写」——调用方看到这个签名就知道你不会 <code>append</code> 他的列表。</p>
+
+    <h2>dataclass 把样板代码砍掉</h2>
+
+    <p>一个普通的配置类，手写大概是这样：</p>
+
+    <figure class="code">
+      <div class="code-bar"><span>Python</span><button class="copy" type="button">复制</button></div>
+      <pre><code class="language-python">class Retry:
+    def __init__(self, times=3, delay=1.0, backoff=2.0):
+        self.times = times
+        self.delay = delay
+        self.backoff = backoff
+
+    def __repr__(self):
+        return f"Retry(times={self.times}, delay={self.delay})"
+
+    def __eq__(self, other):
+        return (isinstance(other, Retry) and self.times == other.times
+                and self.delay == other.delay and self.backoff == other.backoff)</code></pre>
+    </figure>
+
+    <p>换成 <code>@dataclass</code>，<code>__init__</code>、<code>__repr__</code>、<code>__eq__</code> 全部由装饰器生成：</p>
+
+    <figure class="code">
+      <div class="code-bar"><span>Python</span><button class="copy" type="button">复制</button></div>
+      <pre><code class="language-python">from dataclasses import dataclass, field
+
+@dataclass
+class Retry:
+    times: int = 3
+    delay: float = 1.0
+    backoff: float = 2.0
+    notes: list[str] = field(default_factory=list)
+
+r = Retry(times=5)
+print(r)                       # Retry(times=5, delay=1.0, backoff=2.0, notes=[])
+print(r == Retry(times=5))     # True</code></pre>
+    </figure>
+
+    <p>注意 <code>field(default_factory=list)</code>。如果直接写 <code>notes: list = []</code>，<code>dataclass</code> 会直接报错——因为可变默认值在 Python 里是所有实例共享的同一个对象，这是个经典坑。<code>default_factory</code> 每次实例化时调用一次，才是对的。</p>
+
+    <h2>三个开关值得一开</h2>
+
+    <h3>frozen=True：变成不可变对象</h3>
+
+    <figure class="code">
+      <div class="code-bar"><span>Python</span><button class="copy" type="button">复制</button></div>
+      <pre><code class="language-python">@dataclass(frozen=True)
+class Point:
+    x: float
+    y: float
+
+p = Point(1.0, 2.0)
+# p.x = 3.0            # FrozenInstanceError
+
+# 好处：自动获得 __hash__，可以塞进 set 或当 dict 的键
+cache = {p: "hit"}
+print({Point(1.0, 2.0): "dup"})</code></pre>
+    </figure>
+
+    <p>只有当 <code>eq=True</code>（默认）且 <code>frozen=True</code> 时，<code>dataclass</code> 才会生成 <code>__hash__</code>。普通可变的 dataclass 是不可哈希的，扔进 <code>set</code> 会直接报 <code>unhashable type</code>。</p>
+
+    <h3>slots=True：省内存</h3>
+
+    <figure class="code">
+      <div class="code-bar"><span>Python</span><button class="copy" type="button">复制</button></div>
+      <pre><code class="language-python">@dataclass(slots=True)
+class Tick:
+    symbol: str
+    price: float
+    volume: int
+
+# 100 万个实例大概能省 30%~40% 的内存，
+# 因为不再为每个实例维护一个 __dict__</code></pre>
+    </figure>
+
+    <p>代价是不能再给实例动态加属性。<code>Tick</code> 一旦 <code>slots</code>，<code>t.extra = 1</code> 就会抛 <code>AttributeError</code>。对数据结构来说是好事，对需要打补丁的对象就不合适。</p>
+
+    <h3>__post_init__：校验和派生字段</h3>
+
+    <figure class="code">
+      <div class="code-bar"><span>Python</span><button class="copy" type="button">复制</button></div>
+      <pre><code class="language-python">@dataclass
+class Range:
+    lo: int
+    hi: int
+
+    def __post_init__(self):
+        if self.lo &gt; self.hi:
+            raise ValueError(f"lo({self.lo}) 不能大于 hi({self.hi})")
+
+Range(5, 1)   # ValueError: lo(5) 不能大于 hi(1)</code></pre>
+    </figure>
+
+    <p><code>__post_init__</code> 在 <code>__init__</code> 末尾自动调用，是放校验逻辑和计算派生字段的地方。比在 <code>__init__</code> 里手动插一段要干净。</p>
+
+    <h2>落地的顺序</h2>
+
+    <p>如果是给一个已经有的项目补类型，别想着一次改完，按这个顺序推比较现实：</p>
+
+    <ul>
+      <li>先只给<b>公开函数</b>加签名，函数体内部先不管</li>
+      <li>把 <code>None</code> 换成 <code>X | None</code>，这一步能揪出最多真实的 bug</li>
+      <li>把 <code>list</code>、<code>dict</code> 补上元素类型，容器里的元素错配会立刻暴露</li>
+      <li>把杂乱的「一堆参数的函数」换成 dataclass，参数顺序错位的问题从此消失</li>
+      <li>最后再开 <code>--strict</code> 收尾，重点看 <code>Any</code> 出现的地方</li>
+    </ul>
+
+    <p>整个过程不需要改一行运行逻辑，全是标注，风险极低。而收益会持续存在：半年后回来改这段代码的人，看签名就知道该怎么调用。</p>
+
+  </div>
+
+  <nav class="pager">
+    <a href="cpp-move.html">
+      <span class="dir">上一篇</span>
+      <span class="ttl">std::move 什么都没移动：右值引用与移动语义</span>
+    </a>
+    <a class="next" href="py-gil.html">
+      <span class="dir">下一篇</span>
+      <span class="ttl">GIL、线程、asyncio：Python 并发的三条路怎么选</span>
+    </a>
+  </nav>
+</article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap wide footer-in">
+    <span>© 2026 小木 · 内容原创，转载请注明出处</span>
+    <span>托管于 <a href="https://pages.github.com/" target="_blank" rel="noopener">GitHub Pages</a></span>
+  </div>
+</footer>
+
+</body>
+</html>
