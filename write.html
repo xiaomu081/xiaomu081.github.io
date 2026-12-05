@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>写一篇新笔记 · 小木的代码笔记</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js" defer></script>
+<style>
+  /* ===== 编辑器专用样式 ===== */
+  .ed{padding:34px 0 40px}
+  .ed-head{margin-bottom:26px}
+  .ed-head h1{font-size:26px;letter-spacing:-.02em;margin:0 0 8px;font-weight:800}
+  .ed-head p{margin:0;color:var(--ink-3);font-size:13.5px}
+
+  .ed-grid{
+    display:grid;
+    grid-template-columns:1.05fr .95fr;
+    gap:20px;
+    align-items:start;
+  }
+  .panel{
+    border:1px solid var(--line);
+    border-radius:14px;
+    background:var(--surface);
+    padding:20px;
+  }
+  .panel h2{
+    font-size:12px;letter-spacing:.16em;color:var(--ink-3);
+    font-weight:700;margin:0 0 16px;text-transform:uppercase;
+  }
+
+  .field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+  .field label{font-size:12.5px;color:var(--ink-3);font-weight:600}
+  .field input[type="text"],
+  .field input[type="date"],
+  .field textarea,
+  .field select{
+    width:100%;
+    padding:9px 11px;
+    border:1px solid var(--line);
+    border-radius:9px;
+    background:var(--bg);
+    color:var(--ink);
+    font:inherit;
+    font-size:14px;
+    transition:border-color .2s,box-shadow .2s;
+  }
+  .field input:focus,.field textarea:focus{
+    outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);
+  }
+  .field textarea{resize:vertical;line-height:1.8}
+  #body{
+    min-height:360px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:13px;
+    line-height:1.75;
+  }
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+
+  .checks{display:flex;gap:8px;flex-wrap:wrap}
+  .check{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:7px 12px;
+    border:1px solid var(--line);
+    border-radius:999px;
+    font-size:13px;color:var(--ink-2);
+    cursor:pointer;user-select:none;
+    transition:all .2s;
+  }
+  .check input{accent-color:var(--accent);margin:0}
+  .check:has(input:checked){
+    border-color:color-mix(in srgb,var(--accent) 40%,transparent);
+    background:var(--accent-soft);
+    color:var(--ink);
+  }
+
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+  .mini{
+    font:inherit;font-size:12.5px;
+    padding:6px 11px;border-radius:8px;
+    border:1px solid var(--line);background:transparent;
+    color:var(--ink-2);cursor:pointer;transition:all .2s;
+  }
+  .mini:hover{border-color:var(--ink-3);color:var(--ink)}
+
+  .hint{font-size:12px;color:var(--ink-3);line-height:1.7;margin:-4px 0 12px}
+
+  /* 预览 */
+  .preview-wrap{position:sticky;top:78px}
+  .preview{
+    max-height:calc(100vh - 210px);
+    overflow:auto;
+    padding:2px 2px 10px;
+  }
+  .preview .pv-title{
+    font-size:24px;line-height:1.32;letter-spacing:-.02em;
+    font-weight:800;margin:0 0 12px;
+  }
+  .preview .pv-lede{color:var(--ink-2);font-size:15.5px;line-height:1.7;margin:0 0 14px}
+  .preview .pv-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--ink-3);margin-bottom:18px}
+  .preview .post-body{font-size:15.5px;line-height:1.85;padding:0}
+  .preview .post-body h2{font-size:19px;margin:1.8em 0 .7em}
+  .preview .post-body h3{font-size:16px}
+  .preview .empty-tip{color:var(--ink-3);font-size:13.5px;text-align:center;padding:60px 0}
+
+  /* 输出 */
+  .out{margin-top:20px}
+  .tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+  .tab{
+    font:inherit;font-size:13px;padding:7px 14px;border-radius:9px;
+    border:1px solid var(--line);background:transparent;color:var(--ink-2);cursor:pointer;
+  }
+  .tab[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}
+  .out pre{
+    margin:0;padding:14px;border:1px solid var(--code-line);border-radius:10px;
+    background:var(--code-bg);max-height:260px;overflow:auto;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:12px;line-height:1.7;white-space:pre-wrap;word-break:break-all;
+  }
+  .out .acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+
+  .btn{
+    font:inherit;font-size:13.5px;font-weight:600;
+    padding:10px 18px;border-radius:10px;cursor:pointer;
+    border:1px solid transparent;transition:all .2s;
+  }
+  .btn-primary{background:var(--ink);color:var(--bg)}
+  .btn-primary:hover{opacity:.86}
+  .btn-ghost{background:transparent;border-color:var(--line);color:var(--ink)}
+  .btn-ghost:hover{border-color:var(--ink-3)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+
+  details.publish{
+    margin-top:20px;border:1px solid var(--line);border-radius:14px;
+    background:var(--surface);overflow:hidden;
+  }
+  details.publish summary{
+    padding:16px 20px;cursor:pointer;font-size:14px;font-weight:600;
+    list-style:none;display:flex;align-items:center;gap:8px;
+  }
+  details.publish summary::-webkit-details-marker{display:none}
+  details.publish summary::after{content:"展开";margin-left:auto;font-size:12px;color:var(--ink-3);font-weight:500}
+  details.publish[open] summary::after{content:"收起"}
+  .publish-body{padding:0 20px 20px}
+
+  .log{
+    margin-top:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:12px;line-height:1.8;color:var(--ink-2);
+    background:var(--code-bg);border:1px solid var(--code-line);
+    border-radius:10px;padding:12px;min-height:44px;white-space:pre-wrap;
+  }
+  .log .ok{color:#2b7a78}
+  .log .err{color:#c0392b}
+  [data-theme="dark"] .log .ok{color:#5fd4c4}
+  [data-theme="dark"] .log .err{color:#ff8f85}
+
+  @media (max-width:900px){
+    .ed-grid{grid-template-columns:1fr}
+    .preview-wrap{position:static}
+    .preview{max-height:none}
+    .row,.row3{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap wide header-in">
+    <a class="brand" href="index.html">
+      <span class="mark" aria-hidden="true"></span>
+      <span class="brand-name">小木</span>
+      <span class="brand-sub">CODE NOTES</span>
+    </a>
+    <nav class="nav">
+      <a href="index.html">文章</a>
+      <a href="about.html">关于</a>
+    </nav>
+    <button class="theme" id="themeToggle" type="button" aria-label="切换主题">
+      <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="ed">
+  <div class="wrap wide">
+
+    <div class="ed-head">
+      <h1>写一篇新笔记</h1>
+      <p>用 Markdown 写，右边实时预览，写完导出成静态页；配好 Token 可以直接提交到仓库。</p>
+    </div>
+
+    <div class="ed-grid">
+
+      <!-- ============ 表单 ============ -->
+      <div class="panel">
+        <h2>内容</h2>
+
+        <div class="field">
+          <label for="title">标题</label>
+          <input type="text" id="title" placeholder="std::move 什么都没移动">
+        </div>
+
+        <div class="field">
+          <label for="lede">导语（会显示在标题下方，一两句就够）</label>
+          <textarea id="lede" rows="2" placeholder="它只做了一次类型转换……"></textarea>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="date">日期</label>
+            <input type="date" id="date">
+          </div>
+          <div class="field">
+            <label for="slug">文件名（不含 .html）</label>
+            <input type="text" id="slug" placeholder="cpp-move">
+          </div>
+        </div>
+
+        <div class="field">
+          <label>标签</label>
+          <div class="checks">
+            <label class="check"><input type="checkbox" value="cpp">C++</label>
+            <label class="check"><input type="checkbox" value="python">Python</label>
+            <label class="check"><input type="checkbox" value="mix">跨语言</label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>正文（Markdown：## 二级标题、### 三级标题、``` 代码块、- 列表、&gt; 引用、| 表格 |）</label>
+          <textarea id="body" spellcheck="false" placeholder="## 从这里开始
+
+正文段落。
+
+```cpp
+int main() { return 0; }
+```"></textarea>
+        </div>
+
+        <div class="toolbar">
+          <button class="mini" type="button" data-insert="h2">二级标题</button>
+          <button class="mini" type="button" data-insert="h3">三级标题</button>
+          <button class="mini" type="button" data-insert="cpp">C++ 代码块</button>
+          <button class="mini" type="button" data-insert="python">Python 代码块</button>
+          <button class="mini" type="button" data-insert="bash">命令</button>
+          <button class="mini" type="button" data-insert="table">表格</button>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="prevTitle">上一篇标题（选填）</label>
+            <input type="text" id="prevTitle" placeholder="留空则显示「全部笔记」">
+          </div>
+          <div class="field">
+            <label for="prevHref">上一篇文件（选填）</label>
+            <input type="text" id="prevHref" placeholder="cpp-raii.html">
+          </div>
+        </div>
+
+        <p class="hint" id="stat">0 字 · 约 1 分钟读完</p>
+      </div>
+
+      <!-- ============ 预览 ============ -->
+      <div class="preview-wrap">
+        <div class="panel">
+          <h2>实时预览</h2>
+          <div class="preview" id="preview">
+            <p class="empty-tip">左边开始写，这里会实时渲染。</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ============ 导出 ============ -->
+    <div class="panel out">
+      <h2>导出</h2>
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" aria-selected="true" data-tab="page">文章 HTML</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="li">首页条目</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="md">Markdown 源文</button>
+      </div>
+      <pre id="outText">点下面的「生成」按钮。</pre>
+      <div class="acts">
+        <button class="btn btn-primary" id="genBtn" type="button">生成</button>
+        <button class="btn btn-ghost" id="copyBtn" type="button">复制当前内容</button>
+        <button class="btn btn-ghost" id="dlBtn" type="button">下载 .html</button>
+      </div>
+    </div>
+
+    <!-- ============ 直接发布 ============ -->
+    <details class="publish">
+      <summary>直接发布到 GitHub（需要 Token）</summary>
+      <div class="publish-body">
+        <p class="hint">
+          在 GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens
+          新建一个，只勾选这一个仓库的 <b>Contents: Read and write</b>。Token 只存在这台浏览器的 localStorage 里，不会发往任何第三方。
+        </p>
+        <div class="row3">
+          <div class="field">
+            <label for="repo">仓库（owner/name）</label>
+            <input type="text" id="repo" placeholder="xiaomu/my-blog">
+          </div>
+          <div class="field">
+            <label for="branch">分支</label>
+            <input type="text" id="branch" value="main">
+          </div>
+          <div class="field">
+            <label for="token">Token</label>
+            <input type="text" id="token" placeholder="github_pat_...">
+          </div>
+        </div>
+        <label class="check" style="margin-bottom:14px">
+          <input type="checkbox" id="remember"> 记住仓库和分支（Token 不建议勾选）
+        </label>
+        <div class="acts" style="margin-top:0">
+          <button class="btn btn-primary" id="pubBtn" type="button">提交到仓库</button>
+        </div>
+        <div class="log" id="log">等待操作…</div>
+      </div>
+    </details>
+
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap wide footer-in">
+    <span>© 2026 小木 · 内容原创，转载请注明出处</span>
+    <span>托管于 <a href="https://pages.github.com/" target="_blank" rel="noopener">GitHub Pages</a></span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ================= 工具 ================= */
+  var $ = function (s) { return document.querySelector(s); };
+  var els = {
+    title: $('#title'), lede: $('#lede'), date: $('#date'), slug: $('#slug'),
+    body: $('#body'), prevTitle: $('#prevTitle'), prevHref: $('#prevHref'),
+    stat: $('#stat'), preview: $('#preview'), out: $('#outText'),
+    repo: $('#repo'), branch: $('#branch'), token: $('#token'),
+    remember: $('#remember'), log: $('#log')
+  };
+
+  var TAG_NAME = { cpp: 'C++', python: 'Python', mix: '跨语言' };
+  var state = { tab: 'page', pageHtml: '', liHtml: '', md: '' };
+
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  /* ================= Markdown → HTML ================= */
+  function inlineMd(s) {
+    var spans = [];
+    s = esc(s);
+    // 行内代码优先，先抽出来避免被后续规则破坏
+    s = s.replace(/`([^`]+)`/g, function (m, code) {
+      spans.push('<code>' + code + '</code>');
+      return '\u0001' + (spans.length - 1) + '\u0001';
+    });
+    s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2">$1</a>');
+    s = s.replace(/\u0001(\d+)\u0001/g, function (m, i) { return spans[+i]; });
+    return s;
+  }
+
+  // 去掉 Markdown 标记，得到纯文本（用于 meta description、列表摘要）
+  function stripMd(s) {
+    return String(s)
+      .replace(/`([^`]+)`/g, '$1')
+      .replace(/\*\*([^*]+)\*\*/g, '$1')
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+  }
+
+  function langLabel(lang) {
+    var l = lang.toLowerCase();
+    if (l === 'cpp' || l === 'c++') return 'C++';
+    if (l === 'python' || l === 'py') return 'Python';
+    if (l === 'bash' || l === 'sh') return 'Bash';
+    return 'Text';
+  }
+
+  function codeFigure(code, lang) {
+    var l = lang.toLowerCase();
+    if (l === 'c++') l = 'cpp';
+    if (l === 'py') l = 'python';
+    if (l === 'sh') l = 'bash';
+    return '<figure class="code">\n' +
+      '  <div class="code-bar"><span>' + langLabel(lang) + '</span><button class="copy" type="button">复制</button></div>\n' +
+      '  <pre><code class="language-' + l + '">' + esc(code) + '</code></pre>\n' +
+      '</figure>';
+  }
+
+  function splitRow(line) {
+    return line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(function (c) { return c.trim(); });
+  }
+
+  function tableHtml(head, rows) {
+    var h = '<div class="table-wrap">\n<table>\n  <thead>\n    <tr>' +
+      head.map(function (c) { return '<th>' + inlineMd(c) + '</th>'; }).join('') +
+      '</tr>\n  </thead>\n  <tbody>\n' +
+      rows.map(function (r) {
+        return '    <tr>' + r.map(function (c) { return '<td>' + inlineMd(c) + '</td>'; }).join('') + '</tr>';
+      }).join('\n') +
+      '\n  </tbody>\n</table>\n</div>';
+    return h;
+  }
+
+  function mdToHtml(src) {
+    var lines = String(src).replace(/\r\n/g, '\n').split('\n');
+    var out = [];
+    var i = 0;
+
+    while (i < lines.length) {
+      var line = lines[i];
+
+      // 围栏代码块
+      if (/^```/.test(line)) {
+        var lang = line.slice(3).trim() || 'text';
+        var buf = [];
+        i++;
+        while (i < lines.length && !/^```/.test(lines[i])) { buf.push(lines[i]); i++; }
+        i++;
+        out.push(codeFigure(buf.join('\n'), lang));
+        continue;
+      }
+
+      // 标题
+      var h = line.match(/^(#{2,4})\s+(.*)$/);
+      if (h) {
+        var lvl = h[1].length;
+        out.push('<h' + lvl + '>' + inlineMd(h[2].trim()) + '</h' + lvl + '>');
+        i++;
+        continue;
+      }
+
+      // 分隔线
+      if (/^---+$/.test(line.trim())) { out.push('<hr>'); i++; continue; }
+
+      // 引用
+      if (/^>\s?/.test(line)) {
+        var q = [];
+        while (i < lines.length && /^>\s?/.test(lines[i])) {
+          q.push(lines[i].replace(/^>\s?/, ''));
+          i++;
+        }
+        out.push('<blockquote>\n  <p>' + inlineMd(q.join(' ')) + '</p>\n</blockquote>');
+        continue;
+      }
+
+      // 表格
+      if (/^\|.*\|$/.test(line.trim()) && i + 1 < lines.length && /^\|[\s:|-]+\|$/.test(lines[i + 1].trim())) {
+        var head = splitRow(line);
+        i += 2;
+        var rows = [];
+        while (i < lines.length && /^\|.*\|$/.test(lines[i].trim())) { rows.push(splitRow(lines[i])); i++; }
+        out.push(tableHtml(head, rows));
+        continue;
+      }
+
+      // 列表
+      if (/^[-*+]\s+/.test(line) || /^\d+\.\s+/.test(line)) {
+        var ordered = /^\d+\.\s+/.test(line);
+        var items = [];
+        while (i < lines.length && (/^[-*+]\s+/.test(lines[i]) || /^\d+\.\s+/.test(lines[i]))) {
+          items.push(lines[i].replace(/^([-*+]|\d+\.)\s+/, ''));
+          i++;
+        }
+        var tag = ordered ? 'ol' : 'ul';
+        out.push('<' + tag + '>\n' +
+          items.map(function (t) { return '  <li>' + inlineMd(t) + '</li>'; }).join('\n') +
+          '\n</' + tag + '>');
+        continue;
+      }
+
+      // 空行
+      if (/^\s*$/.test(line)) { i++; continue; }
+
+      // 段落
+      var p = [];
+      while (i < lines.length &&
+             !/^\s*$/.test(lines[i]) &&
+             !/^```/.test(lines[i]) &&
+             !/^#{2,4}\s/.test(lines[i]) &&
+             !/^[-*+]\s+/.test(lines[i]) &&
+             !/^\d+\.\s+/.test(lines[i]) &&
+             !/^>\s?/.test(lines[i]) &&
+             !/^\|/.test(lines[i])) {
+        p.push(lines[i]);
+        i++;
+      }
+      if (p.length) out.push('<p>' + inlineMd(p.join(' ')) + '</p>');
+    }
+
+    return out.join('\n\n    ');
+  }
+
+  /* ================= 组装 ================= */
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+  function readForm() {
+    var d = els.date.value ? new Date(els.date.value + 'T00:00:00') : new Date();
+    var tags = Array.prototype.slice.call(document.querySelectorAll('.checks input:checked')).map(function (c) { return c.value; });
+    if (!tags.length) tags = ['cpp'];
+
+    var md = els.body.value.trim();
+    var plain = md.replace(/```[\s\S]*?```/g, '').replace(/[#>*`|-]/g, '');
+    var chars = plain.replace(/\s/g, '').length;
+    var minutes = Math.max(1, Math.round(chars / 400));
+
+    return {
+      title: els.title.value.trim() || '未命名笔记',
+      lede: els.lede.value.trim(),
+      date: d,
+      iso: d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()),
+      human: d.getFullYear() + '.' + pad(d.getMonth() + 1) + '.' + pad(d.getDate()),
+      slug: (els.slug.value.trim() || defaultSlug(d)).replace(/[^\w.-]/g, '') || defaultSlug(d),
+      tags: tags,
+      md: md,
+      minutes: minutes,
+      chars: chars,
+      prevTitle: els.prevTitle.value.trim(),
+      prevHref: els.prevHref.value.trim()
+    };
+  }
+
+  function defaultSlug(d) {
+    return 'post-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());
+  }
+
+  function buildPage(f) {
+    var tagsHtml = f.tags.map(function (t) {
+      return '<span class="tag tag-' + t + '">' + TAG_NAME[t] + '</span>';
+    }).join('\n    ');
+
+    var bodyHtml = mdToHtml(f.md);
+
+    var prev = (f.prevTitle && f.prevHref)
+      ? '<a href="' + esc(f.prevHref) + '">\n      <span class="dir">上一篇</span>\n      <span class="ttl">' + esc(f.prevTitle) + '</span>\n    </a>'
+      : '<a href="../index.html">\n      <span class="dir">回到</span>\n      <span class="ttl">全部笔记</span>\n    </a>';
+
+    var desc = stripMd(f.lede || (f.md.replace(/[#>`*|\-]/g, '').slice(0, 60) + '…'));
+
+    return '<!DOCTYPE html>\n' +
+'<html lang="zh-CN">\n' +
+'<head>\n' +
+'<meta charset="UTF-8">\n' +
+'<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
+'<title>' + esc(f.title) + ' · 小木的代码笔记</title>\n' +
+'<meta name="description" content="' + esc(desc) + '">\n' +
+'<meta property="og:title" content="' + esc(f.title) + '">\n' +
+'<meta property="og:type" content="article">\n' +
+'<link rel="stylesheet" href="../assets/style.css">\n' +
+'<script src="../assets/app.js" defer><\/script>\n' +
+'</head>\n' +
+'<body>\n\n' +
+HEADER_HTML + '\n\n' +
+'<div class="progress" aria-hidden="true"></div>\n\n' +
+'<main>\n' +
+'<article class="article wrap">\n' +
+'  <div class="kicker">\n' +
+'    ' + tagsHtml + '\n' +
+'    <time datetime="' + f.iso + '">' + f.human + '</time>\n' +
+'    <span>·</span>\n' +
+'    <span>' + f.minutes + ' 分钟</span>\n' +
+'  </div>\n\n' +
+'  <h1>' + esc(f.title) + '</h1>\n\n' +
+'  <p class="lede">' + inlineMd(f.lede) + '</p>\n\n' +
+'  <div class="article-rule"></div>\n\n' +
+'  <div class="post-body">\n\n    ' + bodyHtml + '\n\n  </div>\n\n' +
+'  <nav class="pager">\n    ' + prev + '\n    <a class="next" href="../index.html">\n      <span class="dir">回到</span>\n      <span class="ttl">全部笔记</span>\n    </a>\n  </nav>\n' +
+'</article>\n</main>\n\n' +
+FOOTER_HTML + '\n\n' +
+'</body>\n</html>';
+  }
+
+  function buildLi(f) {
+    var tagsHtml = f.tags.map(function (t) {
+      return '<span class="tag tag-' + t + '">' + TAG_NAME[t] + '</span>';
+    }).join('\n              ');
+
+    var excerpt = stripMd(f.lede) || stripMd(f.md.replace(/[#>`*|\-]/g, '')).replace(/\s+/g, ' ').slice(0, 60) + '…';
+
+    return '<li data-tags="' + f.tags.join(' ') + '">\n' +
+'  <a class="post-item" href="posts/' + f.slug + '.html">\n' +
+'    <time datetime="' + f.iso + '">' + f.human + '</time>\n' +
+'    <div>\n' +
+'      <h2>' + esc(f.title) + '</h2>\n' +
+'      <p>' + esc(excerpt) + '</p>\n' +
+'      <div class="post-meta">\n' +
+'        ' + tagsHtml + '\n' +
+'        <span>· ' + f.minutes + ' 分钟</span>\n' +
+'      </div>\n' +
+'    </div>\n' +
+'  </a>\n' +
+'</li>';
+  }
+
+  var HEADER_HTML =
+'<header class="site-header">\n' +
+'  <div class="wrap wide header-in">\n' +
+'    <a class="brand" href="../index.html">\n' +
+'      <span class="mark" aria-hidden="true"></span>\n' +
+'      <span class="brand-name">小木</span>\n' +
+'      <span class="brand-sub">CODE NOTES</span>\n' +
+'    </a>\n' +
+'    <nav class="nav">\n' +
+'      <a href="../index.html" aria-current="page">文章</a>\n' +
+'      <a href="../about.html">关于</a>\n' +
+'    </nav>\n' +
+'    <button class="theme" id="themeToggle" type="button" aria-label="切换主题">\n' +
+'      <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>\n' +
+'      <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>\n' +
+'    </button>\n' +
+'  </div>\n' +
+'</header>';
+
+  var FOOTER_HTML =
+'<footer class="site-footer">\n' +
+'  <div class="wrap wide footer-in">\n' +
+'    <span>© ' + new Date().getFullYear() + ' 小木 · 内容原创，转载请注明出处</span>\n' +
+'    <span>托管于 <a href="https://pages.github.com/" target="_blank" rel="noopener">GitHub Pages</a></span>\n' +
+'  </div>\n' +
+'</footer>';
+
+  /* ================= 预览 ================= */
+  var renderTimer = null;
+
+  function renderPreview() {
+    var f = readForm();
+    var blank = !els.title.value.trim() && !els.lede.value.trim() && !els.body.value.trim();
+    if (blank) {
+      els.preview.innerHTML = '<p class="empty-tip">左边开始写，这里会实时渲染。</p>';
+      els.stat.textContent = '0 字 · 约 1 分钟读完';
+      return;
+    }
+
+    var tagsHtml = f.tags.map(function (t) {
+      return '<span class="tag tag-' + t + '">' + TAG_NAME[t] + '</span>';
+    }).join('');
+
+    els.preview.innerHTML =
+      '<div class="pv-meta">' + tagsHtml + '<span>' + f.human + '</span><span>·</span><span>' + f.minutes + ' 分钟</span></div>' +
+      '<h1 class="pv-title">' + esc(f.title) + '</h1>' +
+      (f.lede ? '<p class="pv-lede">' + inlineMd(f.lede) + '</p>' : '') +
+      '<div class="post-body">' + mdToHtml(f.md) + '</div>';
+
+    // 预览里也用同一套高亮
+    if (window.XM && window.XM.highlight) {
+      Array.prototype.forEach.call(els.preview.querySelectorAll('figure.code pre > code'), function (c) {
+        var m = (c.className || '').match(/language-([\w+#-]+)/);
+        c.innerHTML = window.XM.highlight(c.textContent, m ? m[1] : 'text');
+      });
+    }
+
+    els.stat.textContent = f.chars + ' 字 · 约 ' + f.minutes + ' 分钟读完 · 文件名 ' + f.slug + '.html';
+  }
+
+  function schedulePreview() {
+    clearTimeout(renderTimer);
+    renderTimer = setTimeout(renderPreview, 150);
+  }
+
+  /* ================= 生成 / 导出 ================= */
+  function generate(silent) {
+    var f = readForm();
+    state.md = f.md;
+    state.pageHtml = buildPage(f);
+    state.liHtml = buildLi(f);
+    state.slug = f.slug;
+    state.title = f.title;
+    showTab(state.tab);
+    if (!silent) setLog('已生成：posts/' + f.slug + '.html', 'ok');
+    return f;
+  }
+
+  function showTab(name) {
+    state.tab = name;
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) {
+      t.setAttribute('aria-selected', String(t.dataset.tab === name));
+    });
+    var map = { page: state.pageHtml, li: state.liHtml, md: state.md };
+    els.out.textContent = map[name] || '点下面的「生成」按钮。';
+  }
+
+  function setLog(msg, cls) {
+    var line = document.createElement('div');
+    if (cls) line.className = cls;
+    line.textContent = msg;
+    if (els.log.textContent === '等待操作…') els.log.textContent = '';
+    els.log.appendChild(line);
+    els.log.scrollTop = els.log.scrollHeight;
+  }
+
+  /* ================= 剪贴板 ================= */
+  function copyText(text, done) {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }).catch(function () { fb(); });
+    } else { fb(); }
+
+    function fb() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.cssText = 'position:fixed;top:-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      done(ok);
+    }
+  }
+
+  /* ================= GitHub 发布 ================= */
+  function b64encode(str) {
+    var bytes = new TextEncoder().encode(str);
+    var bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  function b64decode(b64) {
+    var bin = atob(String(b64).replace(/\s/g, ''));
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  function ghHeaders() {
+    return {
+      'Authorization': 'Bearer ' + els.token.value.trim(),
+      'Accept': 'application/vnd.github+json',
+      'Content-Type': 'application/json'
+    };
+  }
+
+  function apiUrl(path) {
+    return 'https://api.github.com/repos/' + els.repo.value.trim().replace(/^\/+|\/+$/g, '') +
+      '/contents/' + path + '?ref=' + encodeURIComponent(els.branch.value.trim() || 'main');
+  }
+
+  async function publish() {
+    var btn = $('#pubBtn');
+    var repo = els.repo.value.trim();
+    var token = els.token.value.trim();
+    var branch = els.branch.value.trim() || 'main';
+
+    if (!repo || repo.indexOf('/') === -1) { setLog('仓库要写成 owner/name 的形式。', 'err'); return; }
+    if (!token) { setLog('还没填 Token。', 'err'); return; }
+    if (!els.body.value.trim()) { setLog('正文是空的。', 'err'); return; }
+
+    btn.disabled = true;
+    els.log.textContent = '';
+
+    try {
+      var f = generate(true);
+      var pagePath = 'posts/' + f.slug + '.html';
+
+      setLog('检查仓库权限…');
+      var check = await fetch('https://api.github.com/repos/' + repo, { headers: ghHeaders() });
+      if (!check.ok) throw new Error('仓库访问失败（' + check.status + '），检查 owner/name 和 Token 权限。');
+      setLog('权限正常 ✓', 'ok');
+
+      // 已存在就停下，避免覆盖
+      var exist = await fetch(apiUrl(pagePath), { headers: ghHeaders() });
+      if (exist.status === 200) throw new Error(pagePath + ' 已存在，换个文件名。');
+
+      setLog('提交文章 ' + pagePath + ' …');
+      var put1 = await fetch(
+        'https://api.github.com/repos/' + repo + '/contents/' + pagePath,
+        {
+          method: 'PUT',
+          headers: ghHeaders(),
+          body: JSON.stringify({
+            message: 'post: ' + f.title,
+            content: b64encode(state.pageHtml),
+            branch: branch
+          })
+        }
+      );
+      if (!put1.ok) {
+        var e1 = await put1.json().catch(function () { return {}; });
+        throw new Error('文章提交失败：' + (e1.message || put1.status));
+      }
+      setLog('文章已提交 ✓', 'ok');
+
+      // 更新首页列表
+      setLog('更新 index.html …');
+      var idxRes = await fetch(apiUrl('index.html'), { headers: ghHeaders() });
+      if (!idxRes.ok) throw new Error('读不到 index.html（' + idxRes.status + '）');
+      var idxJson = await idxRes.json();
+      var idxText = b64decode(idxJson.content);
+
+      var marker = '<ul class="posts">';
+      if (idxText.indexOf(marker) === -1) throw new Error('index.html 里找不到 <ul class="posts">，请手动插入条目。');
+
+      var li = state.liHtml.split('\n').map(function (l) { return '      ' + l; }).join('\n');
+      // 用函数式替换，避免标题里的 $ 被当成替换模式
+      var newIdx = idxText.replace(marker, function () { return marker + '\n\n' + li + '\n'; });
+      if (newIdx === idxText) throw new Error('列表插入失败，请手动添加。');
+
+      var put2 = await fetch(
+        'https://api.github.com/repos/' + repo + '/contents/index.html',
+        {
+          method: 'PUT',
+          headers: ghHeaders(),
+          body: JSON.stringify({
+            message: 'post: ' + f.title + '（加入首页列表）',
+            content: b64encode(newIdx),
+            sha: idxJson.sha,
+            branch: branch
+          })
+        }
+      );
+      if (!put2.ok) {
+        var e2 = await put2.json().catch(function () { return {}; });
+        throw new Error('首页更新失败：' + (e2.message || put2.status) + '（文章已提交，可手动补列表）');
+      }
+      setLog('首页已更新 ✓', 'ok');
+      setLog('全部完成，等 Actions 跑完约 1 分钟就能访问：posts/' + f.slug + '.html', 'ok');
+    } catch (err) {
+      setLog('失败：' + err.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  /* ================= 事件 ================= */
+  function init() {
+    // 默认日期
+    var now = new Date();
+    els.date.value = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+    // 默认选中 C++
+    var cppBox = document.querySelector('.checks input[value="cpp"]');
+    if (cppBox) cppBox.checked = true;
+
+    // 记住上次的仓库
+    try {
+      var saved = localStorage.getItem('xm-publish-target');
+      if (saved) {
+        var o = JSON.parse(saved);
+        if (o.repo) els.repo.value = o.repo;
+        if (o.branch) els.branch.value = o.branch;
+      }
+    } catch (e) {}
+
+    ['title', 'lede', 'body', 'slug'].forEach(function (k) {
+      els[k].addEventListener('input', schedulePreview);
+    });
+    document.querySelectorAll('.checks input').forEach(function (c) {
+      c.addEventListener('change', schedulePreview);
+    });
+    els.date.addEventListener('change', schedulePreview);
+
+    // 标题变化时，文件名空着就自动生成
+    els.title.addEventListener('input', function () {
+      if (!els.slug.dataset.touched && !els.slug.value.trim()) {
+        // 中文标题转不出拼音，用日期兜底，让用户自己填
+        els.slug.placeholder = defaultSlug(new Date());
+      }
+    });
+    els.slug.addEventListener('input', function () { els.slug.dataset.touched = '1'; });
+
+    // 插入片段
+    document.querySelectorAll('[data-insert]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var kind = b.dataset.insert;
+        var snippets = {
+          h2: '\n## 小标题\n\n',
+          h3: '\n### 更小的标题\n\n',
+          cpp: '\n```cpp\n#include <iostream>\n\nint main() {\n    std::cout << "hello" << std::endl;\n    return 0;\n}\n```\n\n',
+          python: '\n```python\ndef main() -> None:\n    print("hello")\n```\n\n',
+          bash: '\n```bash\npython -m cProfile -s tottime main.py\n```\n\n',
+          table: '\n| 操作 | 复杂度 |\n| --- | --- |\n| 查找 | O(1) |\n| 遍历 | O(n) |\n\n'
+        };
+        var ta = els.body;
+        var start = ta.selectionStart;
+        var text = ta.value;
+        var ins = snippets[kind] || '';
+        ta.value = text.slice(0, start) + ins + text.slice(ta.selectionEnd);
+        ta.focus();
+        ta.selectionStart = ta.selectionEnd = start + ins.length;
+        schedulePreview();
+      });
+    });
+
+    // Tab 切换
+    document.querySelectorAll('.tab').forEach(function (t) {
+      t.addEventListener('click', function () { showTab(t.dataset.tab); });
+    });
+
+    $('#genBtn').addEventListener('click', function () { generate(false); });
+
+    $('#copyBtn').addEventListener('click', function () {
+      copyText(els.out.textContent, function (ok) {
+        setLog(ok ? '已复制到剪贴板' : '复制失败，请手动选中', ok ? 'ok' : 'err');
+      });
+    });
+
+    $('#dlBtn').addEventListener('click', function () {
+      var f = generate(true);
+      var blob = new Blob([state.pageHtml], { type: 'text/html;charset=utf-8' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = f.slug + '.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+      setLog('已下载 ' + f.slug + '.html，放进 posts/ 目录即可。', 'ok');
+    });
+
+    $('#pubBtn').addEventListener('click', publish);
+
+    els.remember.addEventListener('change', function () {
+      if (els.remember.checked) {
+        try {
+          localStorage.setItem('xm-publish-target', JSON.stringify({
+            repo: els.repo.value.trim(),
+            branch: els.branch.value.trim()
+          }));
+        } catch (e) {}
+      } else {
+        try { localStorage.removeItem('xm-publish-target'); } catch (e) {}
+      }
+    });
+
+    renderPreview();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
