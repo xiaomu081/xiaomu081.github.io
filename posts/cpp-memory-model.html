@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>两个线程加同一个变量，为什么结果不是两百万 · 小木的代码笔记</title>
+<meta name="description" content="数据竞争在 C++ 里是未定义行为，不是「结果可能不对」。理解 happens-before，才知道 atomic 的三种内存序分别在保证什么。">
+<meta property="og:title" content="两个线程加同一个变量，为什么结果不是两百万">
+<meta property="og:type" content="article">
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/app.js" defer></script>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap wide header-in">
+    <a class="brand" href="../index.html">
+      <span class="mark" aria-hidden="true"></span>
+      <span class="brand-name">小木</span>
+      <span class="brand-sub">CODE NOTES</span>
+    </a>
+    <nav class="nav">
+      <a href="../index.html" aria-current="page">文章</a>
+      <a href="../about.html">关于</a>
+    </nav>
+    <button class="theme" id="themeToggle" type="button" aria-label="切换主题">
+      <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="progress" aria-hidden="true"></div>
+
+<main>
+<article class="article wrap">
+  <div class="kicker">
+    <span class="tag tag-cpp">C++</span>
+    <time datetime="2026-12-04">2026.12.04</time>
+    <span>·</span>
+    <span>13 分钟</span>
+  </div>
+
+  <h1>两个线程加同一个变量，为什么结果不是两百万</h1>
+
+  <p class="lede">这段代码能编译、能跑、大多数时候还能"差不多对"。但它在标准里是未定义行为——不是「结果可能小一点」，而是编译器有权把你的整个循环删掉。</p>
+
+  <div class="article-rule"></div>
+
+  <div class="post-body">
+
+    <h2>先跑一下这段代码</h2>
+
+    <figure class="code">
+      <div class="code-bar"><span>C++</span><button class="copy" type="button">复制</button></div>
+      <pre><code class="language-cpp">#include &lt;thread&gt;
+#include &lt;iostream&gt;
+
+int counter = 0;
+
+void worker() {
+    for (int i = 0; i &lt; 1000000; ++i) {
+        ++counter;
+    }
+}
+
+int main() {
+    std::thread a(worker), b(worker);
+    a.join();
+    b.join();
+    std::cout &lt;&lt; counter &lt;&lt; "\n";   // 期望 2000000
+}</code></pre>
+    </figure>
+
+    <p>实际跑出来通常是 120 万到 180 万之间的某个数，而且每次都不一样。原因很直白：<code>++counter</code> 不是一条指令，它包含「读内存 → 加一 → 写回」三步，两个线程可以交错执行，丢更新。</p>
+
+    <p>如果你用 <code>-O2</code> 编译，还可能看到另一个更诡异的版本：结果一直是 <code>0</code>。因为编译器发现 <code>counter</code> 没有跨线程同步、没有 <code>volatile</code>，在它眼里这个循环的最终结果没人观察得到——于是直接优化掉了。</p>
+
+    <h2>数据竞争是未定义行为，不是「结果不准」</h2>
+
+    <p>这是 C++ 和其它语言最大的差别之一。Java 里数据竞争至少保证读到某个线程写过的值；C++ 标准写得很干脆：两个线程并发访问同一内存位置、至少一个是写、且没有同步，就是<b>数据竞争</b>，而数据竞争是 <b>undefined behavior</b>。</p>
+
+    <p>UB 的含义不是「结果随机」，而是「程序已经不再受标准约束」——编译器可以假设它不存在，并基于这个假设做优化。所以丢更新只是最温和的表现，更严重的形态是：循环被删、变量被提到寄存器、指令被重排到锁外面、崩溃。</p>
+
+    <blockquote>
+      <p>判断标准不是「我测了 100 次都没问题」，而是「这段访问之间有没有 happens-before 关系」。没有，就是错的，和跑出来的数字无关。</p>
+    </blockquote>
+
+    <h2>happens-before 从哪来</h2>
+
+    <p>这是内存模型里唯一需要真正理解的概念。A happens-before B，意思是 A 的所有效果对 B 可见，且 A 排在 B 之前。它有三个来源：</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>关系</th><th>怎么产生</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>sequenced-before</td><td>同一个线程内的语句顺序，天然成立</td></tr>
+          <tr><td>synchronizes-with</td><td>release 写 → acquire 读同一个原子变量；锁的 unlock → lock；线程创建 / join</td></tr>
+          <tr><td>传递性</td><td>A→B 且 B→C，则 A→C</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>线程创建（<code>std::thread</code> 构造）和 <code>join()</code> 本身就建立同步关系。所以上面那个例子里，<code>join()</code> 之后主线程读到的是「某个合法的值」——但那两个 worker 之间没有任何同步，它们互相之间的竞争已经让程序 UB 了。</p>
+
+    <h2>第一种修法：mutex</h2>
+
+    <figure class="code">
+      <div class="code-bar"><span>C++</span><button class="copy" type="button">复制</button></div>
+      <pre><code class="language-cpp">#include &lt;mutex&gt;
+
+int counter = 0;
+std::mutex mu;
+
+void worker() {
+    for (int i = 0; i &lt; 1000000; ++i) {
+        std::lock_guard&lt;std::mutex&gt; lk(mu);
+        ++counter;
+    }
+}</code></pre>
+    </figure>
+
+    <p>结果正确了，但两百万次加锁解锁会让它比单线程还慢。锁的价值在于<b>保护一段不变量</b>，不是保护一条语句。如果真要计数，用原子变量；如果要保护的是「一组字段必须一起改」，才用锁。</p>
+
+    <h2>第二种修法：atomic</h2>
+
+    <figure class="code">
+      <div class="code-bar"><span>C++</span><button class="copy" type="button">复制</button></div>
+      <pre><code class="language-cpp">#include &lt;atomic&gt;
+
+std::atomic&lt;int&gt; counter{0};
+
+void worker() {
+    for (int i = 0; i &lt; 1000000; ++i) {
+        counter.fetch_add(1, std::memory_order_relaxed);
+    }
+}</code></pre>
+    </figure>
+
+    <p><code>fetch_add</code> 是原子的读-改-写，不会丢更新。这里用 <code>relaxed</code> 是安全的，因为计数器的值不需要和任何其它内存操作排序——我们只关心最终总数，不关心它和别的变量谁先谁后。实测两百万次累加在 10 毫秒量级。</p>
+
+    <h2>relaxed 什么时候会出问题</h2>
+
+    <p>这是内存模型最反直觉的一段。看这个「用标志位传递数据」的写法：</p>
+
+    <figure class="code">
+      <div class="code-bar"><span>C++</span><button class="copy" type="button">复制</button></div>
+      <pre><code class="language-cpp">std::atomic&lt;bool&gt; ready{false};
+int payload = 0;
+
+// 线程 A：准备数据，然后置标志
+void producer() {
+    payload = 42;
+    ready.store(true, std::memory_order_relaxed);
+}
+
+// 线程 B：等标志，然后读数据
+void consumer() {
+    while (!ready.load(std::memory_order_relaxed)) {
+        std::this_thread::yield();
+    }
+    assert(payload == 42);   // 可能失败
+}</code></pre>
+    </figure>
+
+    <p><code>relaxed</code> 只保证这个原子变量本身的操作是原子的，<b>不保证它周围的普通读写按程序顺序可见</b>。CPU 和编译器都可以把 <code>payload = 42</code> 挪到 <code>store</code> 之后——在单线程视角下这没区别，但另一个线程可能先看到 <code>ready == true</code>，再看到 <code>payload == 0</code>。</p>
+
+    <p>把两个操作改成 <code>release</code> 和 <code>acquire</code> 就对了：</p>
+
+    <figure class="code">
+      <div class="code-bar"><span>C++</span><button class="copy" type="button">复制</button></div>
+      <pre><code class="language-cpp">void producer() {
+    payload = 42;
+    ready.store(true, std::memory_order_release);   // 之前的所有写，对 acquire 方可见
+}
+
+void consumer() {
+    while (!ready.load(std::memory_order_acquire)) {  // 与上面的 release 配对
+        std::this_thread::yield();
+    }
+    assert(payload == 42);   // 保证成立
+}</code></pre>
+    </figure>
+
+    <p>语义可以这样记：<b>release 是「我前面的活儿都干完了，现在把门打开」</b>；<b>acquire 是「门开了，我进去之后能看到里面所有已经干完的活儿」</b>。两者必须成对使用，单独一个不起作用。</p>
+
+    <h2>三种内存序怎么选</h2>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>memory_order</th><th>保证什么</th><th>典型场景</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>relaxed</code></td><td>只有原子性，不建立任何顺序</td><td>计数器、统计量</td></tr>
+          <tr><td><code>acquire</code> / <code>release</code></td><td>配对后建立 happens-before</td><td>标志位传数据、发布对象、无锁队列</td></tr>
+          <tr><td><code>acq_rel</code></td><td>同时具备两者</td><td>读-改-写操作的中间环节</td></tr>
+          <tr><td><code>seq_cst</code>（默认）</td><td>在此基础上再加一个全局总顺序</td><td>拿不准时的安全选择</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p><code>seq_cst</code> 是最强的，也最难写错：所有 <code>seq_cst</code> 操作在全局有一个一致的顺序，因此不会出现「两个线程对谁先谁后判断相反」的情况。代价是 x86 上通常要在写操作后面插一条 <code>mfence</code> 或使用 <code>xchg</code>，实测在争用激烈时比 <code>relaxed</code> 慢几倍。</p>
+
+    <p>我的选择顺序是：<b>默认写 <code>seq_cst</code></b>，确认它成为瓶颈后再考虑降级；只有在能画出 happens-before 关系图的时候，才用 <code>release</code> / <code>acquire</code>；<code>relaxed</code> 只留给纯粹的计数。</p>
+
+    <h2>volatile 不是同步原语</h2>
+
+    <p>从 Java 或 C# 过来的人容易踩这个坑。C++ 的 <code>volatile</code> 语义只有两个：禁止编译器把这个变量的读写优化掉，以及保证访问顺序。它<b>不提供原子性，不提供跨线程可见性，也不阻止 CPU 重排</b>。</p>
+
+    <p><code>volatile int counter</code> 在两个线程里 <code>++</code>，照样丢更新，照样是 UB。它的正确用途只有一类：访问内存映射的硬件寄存器，或者 <code>setjmp</code> 之后需要保持的值。</p>
+
+    <h2>实践建议</h2>
+
+    <ul>
+      <li><b>先问「这块数据谁拥有」。</b>能通过消息传递就不要共享，这是最省心的并发模型。</li>
+      <li><b>共享了就用锁，别急着无锁。</b>无锁代码正确性极难验证，性能收益在低争用场景下常常是负的。</li>
+      <li><b>atomic 只保护单个变量。</b>如果你要保证「多个字段同时更新」，那需要锁或者一个打包的原子指针。</li>
+      <li><b>用 ThreadSanitizer 验证。</b><code>-fsanitize=thread</code> 能在运行时抓到数据竞争，比读十遍标准更有效。</li>
+    </ul>
+
+    <figure class="code">
+      <div class="code-bar"><span>Bash</span><button class="copy" type="button">复制</button></div>
+      <pre><code class="language-bash">g++ -std=c++17 -g -O1 -fsanitize=thread main.cpp -o app
+./app    # 有竞争会直接打印读写栈和冲突位置</code></pre>
+    </figure>
+
+    <p>内存模型之所以难，是因为它描述的是「编译器和你之间的契约」，而不是「机器实际怎么执行」。你写 <code>relaxed</code>，编译器就按 <code>relaxed</code> 优化；写 <code>seq_cst</code>，它才不敢乱动。理解这一点，剩下的都是查表。</p>
+
+  </div>
+
+  <nav class="pager">
+    <a href="py-perf.html">
+      <span class="dir">上一篇</span>
+      <span class="ttl">Python 性能调优：先测量，再优化那 5%</span>
+    </a>
+    <a class="next" href="cpp-pybind11.html">
+      <span class="dir">下一篇</span>
+      <span class="ttl">用 pybind11 把 C++ 塞进 Python：从一段慢循环说起</span>
+    </a>
+  </nav>
+</article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap wide footer-in">
+    <span>© 2026 小木 · 内容原创，转载请注明出处</span>
+    <span>托管于 <a href="https://pages.github.com/" target="_blank" rel="noopener">GitHub Pages</a></span>
+  </div>
+</footer>
+
+</body>
+</html>
