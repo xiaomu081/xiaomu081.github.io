@@ -253,27 +253,16 @@
     var saved = {};
     try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
 
-    var likeBtn = bar.querySelector('[data-act="like"]');
     var saveBtn = bar.querySelector('[data-act="save"]');
     var shareBtn = bar.querySelector('[data-act="share"]');
 
     function paint() {
-      if (likeBtn) {
-        likeBtn.classList.toggle('liked', !!saved.like);
-        var n = likeBtn.querySelector('.num');
-        if (n) n.textContent = saved.like ? 1 : 0;
-      }
       if (saveBtn) saveBtn.classList.toggle('saved', !!saved.save);
     }
 
     function persist() {
       try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
     }
-
-    if (likeBtn) likeBtn.addEventListener('click', function () {
-      saved.like = !saved.like; persist(); paint();
-      likeBtn.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.22)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' });
-    });
 
     if (saveBtn) saveBtn.addEventListener('click', function () {
       saved.save = !saved.save; persist(); paint();
@@ -310,12 +299,380 @@
     }
   }
 
+  /* ================= 账号 / 评论 / 点赞（本机存储） =================
+     没有后端，数据只存在当前浏览器（localStorage）。
+     要变成多用户共享，把下面 Store 的几个方法换成 Supabase/REST 即可。 */
+  var K = { users: 'xm-users', me: 'xm-me', likes: 'xm-likes', cmt: 'xm-cmt' };
+
+  function dbGet(k, def) {
+    try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v === null ? def : v; }
+    catch (e) { return def; }
+  }
+  function dbSet(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; }
+  }
+
+  function hash(s) {
+    // 只是本机存储，不做安全承诺；有 subtle 就用 SHA-256
+    if (window.crypto && crypto.subtle && window.TextEncoder) {
+      return crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)).then(function (buf) {
+        return Array.prototype.map.call(new Uint8Array(buf), function (b) {
+          return ('0' + b.toString(16)).slice(-2);
+        }).join('');
+      }).catch(function () { return simpleHash(s); });
+    }
+    return Promise.resolve(simpleHash(s));
+  }
+  function simpleHash(s) {
+    var h = 5381;
+    for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) & 0xffffffff;
+    return 'h' + Math.abs(h);
+  }
+
+  function hue(str) {
+    var h = 0;
+    for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 360;
+    return h;
+  }
+  function avatarStyle(name) {
+    var h = hue(name || '?');
+    return 'background:linear-gradient(135deg,hsl(' + h + ',78%,62%),hsl(' + ((h + 40) % 360) + ',72%,50%))';
+  }
+  function initial(name) { return (name || '?').trim().charAt(0).toUpperCase(); }
+
+  function me() { return dbGet(K.me, null); }
+  function setMe(u) {
+    if (u) dbSet(K.me, u); else localStorage.removeItem(K.me);
+    paintUserChip();
+  }
+
+  function timeAgo(ts) {
+    var d = Date.now() - ts;
+    if (d < 60000) return '刚刚';
+    if (d < 3600000) return Math.floor(d / 60000) + ' 分钟前';
+    if (d < 86400000) return Math.floor(d / 3600000) + ' 小时前';
+    if (d < 604800000) return Math.floor(d / 86400000) + ' 天前';
+    var dt = new Date(ts);
+    return dt.getFullYear() + '.' + (dt.getMonth() + 1) + '.' + dt.getDate();
+  }
+
+  /* -------- 点赞 -------- */
+  function likesOf(slug) {
+    var all = dbGet(K.likes, {});
+    return all[slug] || [];
+  }
+  function toggleLike(slug) {
+    var u = me();
+    if (!u) { openAuth('登录后才能点赞'); return false; }
+    var all = dbGet(K.likes, {});
+    var arr = all[slug] || [];
+    var i = arr.indexOf(u.id);
+    if (i === -1) arr.push(u.id); else arr.splice(i, 1);
+    all[slug] = arr;
+    dbSet(K.likes, all);
+    return i === -1;
+  }
+
+  /* -------- 评论 -------- */
+  function commentsOf(slug) {
+    var all = dbGet(K.cmt, {});
+    return all[slug] || [];
+  }
+  function addComment(slug, text) {
+    var u = me();
+    if (!u) return null;
+    var all = dbGet(K.cmt, {});
+    var arr = all[slug] || [];
+    var c = { id: 'c' + Date.now().toString(36), uid: u.id, name: u.name, text: text, at: Date.now(), likes: [] };
+    arr.unshift(c);
+    all[slug] = arr;
+    dbSet(K.cmt, all);
+    return c;
+  }
+
+  /* -------- 登录弹窗 -------- */
+  var authEl = null;
+
+  function buildAuthModal() {
+    var wrap = document.createElement('div');
+    wrap.className = 'um-mask';
+    wrap.id = 'umMask';
+    wrap.hidden = true;
+    wrap.innerHTML =
+      '<div class="um-box" role="dialog" aria-modal="true" aria-label="登录或注册">' +
+        '<button class="um-x" type="button" aria-label="关闭">×</button>' +
+        '<div class="um-brand"><span class="um-logo">木</span><b>小木笔记</b></div>' +
+        '<p class="um-tip" id="umTip">登录后可以评论、点赞</p>' +
+        '<div class="um-tabs">' +
+          '<button type="button" class="um-tab on" data-mode="login">登录</button>' +
+          '<button type="button" class="um-tab" data-mode="reg">注册</button>' +
+        '</div>' +
+        '<label class="um-field"><span>昵称</span><input id="umName" type="text" maxlength="16" autocomplete="username" placeholder="给自己起个名字"></label>' +
+        '<label class="um-field"><span>密码</span><input id="umPass" type="password" maxlength="32" autocomplete="current-password" placeholder="至少 4 位"></label>' +
+        '<button class="um-go" id="umGo" type="button">登录</button>' +
+        '<p class="um-note">账号只存在这台浏览器里，换设备或清缓存会丢。</p>' +
+      '</div>';
+    document.body.appendChild(wrap);
+    return wrap;
+  }
+
+  function openAuth(tip) {
+    if (!authEl) authEl = buildAuthModal();
+    authEl.hidden = false;
+    var t = authEl.querySelector('#umTip');
+    if (t && tip) t.textContent = tip;
+    setTimeout(function () { var n = authEl.querySelector('#umName'); if (n) n.focus(); }, 30);
+  }
+
+  function closeAuth() { if (authEl) authEl.hidden = true; }
+
+  function bindAuth() {
+    if (!authEl) return;
+    var mode = 'login';
+    var go = authEl.querySelector('#umGo');
+
+    authEl.addEventListener('click', function (e) {
+      if (e.target === authEl || e.target.classList.contains('um-x')) closeAuth();
+    });
+    authEl.querySelectorAll('.um-tab').forEach(function (b) {
+      b.addEventListener('click', function () {
+        mode = b.getAttribute('data-mode');
+        authEl.querySelectorAll('.um-tab').forEach(function (x) { x.classList.toggle('on', x === b); });
+        go.textContent = mode === 'login' ? '登录' : '注册并登录';
+        authEl.querySelector('#umTip').textContent = mode === 'login' ? '登录后可以评论、点赞' : '起个昵称，设个密码，马上就能用';
+      });
+    });
+    go.addEventListener('click', function () {
+      var name = authEl.querySelector('#umName').value.trim();
+      var pass = authEl.querySelector('#umPass').value;
+      var tip = authEl.querySelector('#umTip');
+      if (!name) { tip.textContent = '先填个昵称'; return; }
+      if (pass.length < 4) { tip.textContent = '密码至少 4 位'; return; }
+      go.disabled = true;
+      hash(name.toLowerCase() + ':' + pass).then(function (h) {
+        var users = dbGet(K.users, []);
+        var found = users.filter(function (u) { return u.name.toLowerCase() === name.toLowerCase(); })[0];
+        if (mode === 'reg') {
+          if (found) { tip.textContent = '这个昵称被注册了，换一个'; go.disabled = false; return; }
+          var u = { id: 'u' + Date.now().toString(36), name: name, hash: h, at: Date.now() };
+          users.push(u); dbSet(K.users, users);
+          setMe({ id: u.id, name: u.name });
+          closeAuth(); afterAuth();
+        } else {
+          if (!found || found.hash !== h) { tip.textContent = '昵称或密码不对'; go.disabled = false; return; }
+          setMe({ id: found.id, name: found.name });
+          closeAuth(); afterAuth();
+        }
+        go.disabled = false;
+      });
+    });
+  }
+
+  function paintComposerAva() {
+    var a = document.getElementById('cmtMeAva');
+    if (!a) return;
+    var u = me();
+    a.style.cssText = avatarStyle(u ? u.name : '?');
+    a.textContent = u ? initial(u.name) : '?';
+  }
+
+  function afterAuth() {
+    paintComposerAva();
+    paintComments();
+    paintLike();
+  }
+
+  /* -------- 顶栏用户入口 -------- */
+  function paintUserChip() {
+    var chip = document.getElementById('uChip');
+    if (!chip) return;
+    var u = me();
+    if (u) {
+      chip.classList.add('in');
+      chip.innerHTML = '<i class="u-ava" style="' + avatarStyle(u.name) + '">' + esc(initial(u.name)) + '</i><span>' + esc(u.name) + '</span>';
+      chip.title = '点击退出登录';
+    } else {
+      chip.classList.remove('in');
+      chip.innerHTML = '<span>登录</span>';
+      chip.title = '登录 / 注册';
+    }
+  }
+
+  function initAuth() {
+    var header = document.querySelector('.site-header .header-in') || document.querySelector('.site-header');
+    if (!header) return;
+    var chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'u-chip';
+    chip.id = 'uChip';
+    var themeBtn = header.querySelector('.theme');
+    if (themeBtn) header.insertBefore(chip, themeBtn); else header.appendChild(chip);
+
+    chip.addEventListener('click', function () {
+      var u = me();
+      if (!u) { openAuth(); return; }
+      if (window.confirm('退出登录？')) { setMe(null); afterAuth(); }
+    });
+
+    authEl = buildAuthModal();
+    bindAuth();
+    paintUserChip();
+  }
+
+  /* -------- 评论区块 -------- */
+  var commentSlug = '';
+
+  function paintComments() {
+    var box = document.getElementById('cmtList');
+    if (!box) return;
+    var list = commentsOf(commentSlug);
+    var u = me();
+
+    if (!list.length) {
+      box.innerHTML = '<p class="cmt-empty">还没有评论，来说第一句。</p>';
+    } else {
+      box.innerHTML = list.map(function (c) {
+        var liked = u && c.likes.indexOf(u.id) !== -1;
+        var mine = u && c.uid === u.id;
+        return '<div class="cmt" data-id="' + c.id + '">' +
+          '<i class="cmt-ava" style="' + avatarStyle(c.name) + '">' + esc(initial(c.name)) + '</i>' +
+          '<div class="cmt-main">' +
+            '<div class="cmt-top"><b>' + esc(c.name) + '</b><span>' + timeAgo(c.at) + '</span>' +
+              (mine ? '<button class="cmt-del" type="button">删除</button>' : '') + '</div>' +
+            '<p class="cmt-text">' + esc(c.text).replace(/\n/g, '<br>') + '</p>' +
+            '<button class="cmt-like' + (liked ? ' on' : '') + '" type="button">' +
+              '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-9.3A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7 3.7C19 15.6 12 20 12 20z"/></svg>' +
+              '<span>' + (c.likes.length || '') + '</span></button>' +
+          '</div></div>';
+      }).join('');
+    }
+
+    var cnt = document.getElementById('cmtCount');
+    if (cnt) cnt.textContent = list.length ? '(' + list.length + ')' : '';
+
+    var form = document.getElementById('cmtForm');
+    if (form) {
+      form.hidden = !u;
+      var ask = document.getElementById('cmtAsk');
+      if (ask) ask.hidden = !!u;
+    }
+  }
+
+  function initComments() {
+    var main = document.querySelector('main.note');
+    if (!main) return;
+    var pager = main.querySelector('.pager');
+    commentSlug = (location.pathname.split('/').pop() || 'note').replace(/\.html$/, '');
+    var u = me();
+
+    var sec = document.createElement('section');
+    sec.className = 'cmt-sec';
+    sec.innerHTML =
+      '<h3 class="cmt-head">评论 <span id="cmtCount"></span></h3>' +
+      '<div class="cmt-box">' +
+        '<i class="cmt-ava" id="cmtMeAva" style="' + avatarStyle(u ? u.name : '?') + '">' + esc(u ? initial(u.name) : '?') + '</i>' +
+        '<div class="cmt-write">' +
+          '<form id="cmtForm" autocomplete="off">' +
+            '<textarea id="cmtInput" rows="2" maxlength="300" placeholder="说点什么…（Ctrl+Enter 发送）"></textarea>' +
+            '<div class="cmt-acts"><span id="cmtLeft">0/300</span><button type="submit">发布</button></div>' +
+          '</form>' +
+          '<button class="cmt-ask" id="cmtAsk" type="button">登录后参与评论</button>' +
+        '</div>' +
+      '</div>' +
+      '<div id="cmtList"></div>';
+    if (pager && pager.parentNode) pager.parentNode.insertBefore(sec, pager);
+    else main.appendChild(sec);
+
+    var input = document.getElementById('cmtInput');
+    var left = document.getElementById('cmtLeft');
+    input.addEventListener('input', function () { left.textContent = input.value.length + '/300'; });
+    input.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('cmtForm').dispatchEvent(new Event('submit', { cancelable: true }));
+      }
+    });
+
+    document.getElementById('cmtForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var text = input.value.trim();
+      if (!text) return;
+      if (!me()) { openAuth('登录后才能评论'); return; }
+      addComment(commentSlug, text);
+      input.value = ''; left.textContent = '0/300';
+      paintComments();
+    });
+
+    document.getElementById('cmtAsk').addEventListener('click', function () { openAuth('登录后才能评论'); });
+
+    document.getElementById('cmtList').addEventListener('click', function (e) {
+      var likeBtn = e.target.closest ? e.target.closest('.cmt-like') : null;
+      var delBtn = e.target.closest ? e.target.closest('.cmt-del') : null;
+      var item = e.target.closest ? e.target.closest('.cmt') : null;
+      if (!item) return;
+      var id = item.getAttribute('data-id');
+      var all = dbGet(K.cmt, {});
+      var arr = all[commentSlug] || [];
+
+      if (delBtn) {
+        all[commentSlug] = arr.filter(function (c) { return c.id !== id; });
+        dbSet(K.cmt, all); paintComments(); return;
+      }
+      if (likeBtn) {
+        var u = me();
+        if (!u) { openAuth('登录后才能点赞'); return; }
+        arr.forEach(function (c) {
+          if (c.id !== id) return;
+          var i = c.likes.indexOf(u.id);
+          if (i === -1) c.likes.push(u.id); else c.likes.splice(i, 1);
+        });
+        dbSet(K.cmt, all); paintComments();
+      }
+    });
+
+    paintComments();
+  }
+
+  /* -------- 点赞按钮（覆盖 initNoteActions 里的本机标记） -------- */
+  function paintLike() {
+    var bar = document.querySelector('.action-bar');
+    if (!bar) return;
+    var btn = bar.querySelector('[data-act="like"]');
+    if (!btn) return;
+    var slug = (location.pathname.split('/').pop() || 'note').replace(/\.html$/, '');
+    var arr = likesOf(slug);
+    var u = me();
+    var on = !!(u && arr.indexOf(u.id) !== -1);
+    btn.classList.toggle('liked', on);
+    var n = btn.querySelector('.num');
+    if (n) n.textContent = arr.length;
+  }
+
+  function bindLike() {
+    var bar = document.querySelector('.action-bar');
+    if (!bar) return;
+    var btn = bar.querySelector('[data-act="like"]');
+    if (!btn) return;
+    var slug = (location.pathname.split('/').pop() || 'note').replace(/\.html$/, '');
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      var nowOn = toggleLike(slug);
+      paintLike();
+      if (nowOn) btn.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.22)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' });
+    });
+    paintLike();
+  }
+
   /* ---------------- 启动 ---------------- */
   // 暴露给 write.html 的实时预览用
   window.XM = { highlight: highlight };
 
   function boot() {
     initTheme();
+    initAuth();
+    initComments();
+    bindLike();
     decorateCodeBlocks();
     initCopy();
     initScroll();
