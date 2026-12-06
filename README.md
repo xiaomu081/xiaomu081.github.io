@@ -89,6 +89,53 @@ https://<你的用户名>.github.io/<仓库名>/
 
 **发布失败怎么办**：日志里会写清卡在哪一步。文章已提交但首页更新失败时，`index.html` 会保持原样，手动粘贴列表条目即可，不会出现半坏状态。
 
+## 访客账号 / 评论 / 点赞
+
+顶栏右侧多了一个「登录」按钮，注册后可以评论、点赞。
+
+**现在的实现是本机存储**：账号、评论、点赞都写在浏览器的 `localStorage` 里（键名前缀 `xm-`），所以
+
+- 同一个人在同一台浏览器的所有页面之间是通的，刷新不丢
+- 换设备、换浏览器、清缓存就没了
+- **不同访客之间看不到彼此的评论**——静态站点没有服务器，这一点绕不过去
+
+密码用 SHA-256 存（有 `crypto.subtle` 时），但这是本地演示，不是真正的账号安全模型。
+
+### 想变成真的多用户
+
+把 `assets/app.js` 里 `K`、`dbGet`、`dbSet` 这几处换成后端即可，代码已按这个结构写。最省事的是 Supabase（免费额度够用）：
+
+1. 建一个 Supabase 项目，拿到 `Project URL` 和 `anon key`
+2. 建两张表：
+
+```sql
+create table comments (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null,
+  user_id uuid references auth.users(id),
+  name text not null,
+  text text not null,
+  created_at timestamptz default now()
+);
+alter table comments enable row level security;
+create policy "read" on comments for select using (true);
+create policy "write" on comments for insert with check (auth.uid() = user_id);
+
+create table likes (
+  slug text not null,
+  user_id uuid references auth.users(id),
+  primary key (slug, user_id)
+);
+alter table likes enable row level security;
+create policy "read" on likes for select using (true);
+create policy "write" on likes for insert with check (auth.uid() = user_id);
+create policy "unwrite" on likes for delete using (auth.uid() = user_id);
+```
+
+3. 用 `supabase-js` 的 `signUp` / `signInWithPassword` 替换 `bindAuth()` 里的注册登录，评论、点赞改成对这两张表的读写
+
+前端只放 anon key 是安全的，权限靠上面的 RLS 控制。
+
 ## 技术实现
 
 没有框架、没有打包、没有 npm。整个站就两个资源文件：
