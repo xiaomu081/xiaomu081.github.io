@@ -16,11 +16,10 @@
   <div class="wrap wide header-in">
     <a class="brand" href="../index.html">
       <span class="mark" aria-hidden="true"></span>
-      <span class="brand-name">小木</span>
-      <span class="brand-sub">CODE NOTES</span>
+      <span class="brand-name">小木笔记</span>
     </a>
     <nav class="nav">
-      <a href="../index.html" aria-current="page">文章</a>
+      <a href="../index.html" aria-current="page">发现</a>
       <a href="../about.html">关于</a>
     </nav>
     <button class="theme" id="themeToggle" type="button" aria-label="切换主题">
@@ -32,8 +31,12 @@
 
 <div class="progress" aria-hidden="true"></div>
 
-<main>
-<article class="article wrap">
+<main class="note">
+<div class="note-cover k-cpp">
+  <span class="cover-lang">C++ · 笔记</span>
+  <pre class="cover-code">void load_config(const std::string&amp; path) {</pre>
+</div>
+<article class="article">
   <div class="kicker">
     <span class="tag tag-cpp">C++</span>
     <time datetime="2026-10-26">2026.10.26</time>
@@ -42,6 +45,15 @@
   </div>
 
   <h1>RAII 不是「自动释放」：C++ 资源管理的真正内核</h1>
+
+<div class="note-author">
+  <span class="note-ava"></span>
+  <div>
+    <div class="note-name">小木</div>
+    <div class="note-meta">2026.10.26 · 8 分钟</div>
+  </div>
+  <button class="follow" type="button">关注</button>
+</div>
 
   <p class="lede">很多人把 RAII 解释成「用完了自动释放」，这只是结果。它的内核是：把资源的生命周期绑到一个栈对象的生命周期上，因为析构函数是这门语言里唯一被保证一定会执行的东西。</p>
 
@@ -183,7 +195,24 @@ if (!fp) throw std::runtime_error("open failed");
 
   </div>
 
-  <nav class="pager">
+  <div class="note-tags"><a href="../index.html">#C++</a></div>
+
+<div class="action-bar">
+  <button class="act" data-act="like" type="button" aria-label="点赞">
+    <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-9.3A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7 3.7C19 15.6 12 20 12 20z"/></svg>
+    <span class="num">0</span>
+  </button>
+  <button class="act" data-act="save" type="button" aria-label="收藏">
+    <svg viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4.2L6 20z"/></svg>
+    <span>收藏</span>
+  </button>
+  <button class="act" data-act="share" type="button" aria-label="分享">
+    <svg viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M12 3v12"/><path d="m8 7 4-4 4 4"/></svg>
+    <span>分享</span>
+  </button>
+</div>
+
+<nav class="pager">
     <a href="cpp-move.html">
       <span class="dir">上一篇</span>
       <span class="ttl">std::move 什么都没移动：右值引用与移动语义</span>
@@ -198,7 +227,7 @@ if (!fp) throw std::runtime_error("open failed");
 
 <footer class="site-footer">
   <div class="wrap wide footer-in">
-    <span>© 2026 小木 · 内容原创，转载请注明出处</span>
+    <span>© 2026 小木笔记 · 内容原创，转载请注明出处</span>
     <span>托管于 <a href="https://pages.github.com/" target="_blank" rel="noopener">GitHub Pages</a></span>
   </div>
 </footer>
