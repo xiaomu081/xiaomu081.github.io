@@ -280,6 +280,18 @@
         </div>
 
         <div class="field">
+          <label>视频（选填，mp4 / webm，建议 25MB 内）</label>
+          <div class="uph">
+            <label class="upbtn" for="videoFile">选择视频</label>
+            <input type="file" id="videoFile" accept="video/mp4,video/webm,video/quicktime" hidden>
+            <span class="upname" id="videoName">还没有选文件</span>
+            <button class="mini" id="videoClear" type="button" hidden>移除</button>
+          </div>
+          <div class="upmeta" id="videoMeta"></div>
+          <video class="vprev" id="videoPreview" controls playsinline preload="metadata" hidden></video>
+        </div>
+
+        <div class="field">
           <label>正文（Markdown：## 二级标题、### 三级标题、``` 代码块、- 列表、&gt; 引用、| 表格 |）</label>
           <textarea id="body" spellcheck="false" placeholder="## 从这里开始
 
@@ -433,11 +445,14 @@ int main() { return 0; }
     gate: $('#gate'), pubBody: $('#pubBody'), whoAva: $('#whoAva'), whoName: $('#whoName'), whoSub: $('#whoSub'),
     loginModal: $('#loginModal'), loginToken: $('#loginToken'), loginKeep: $('#loginKeep'),
     loginLog: $('#loginLog'), loginGo: $('#loginGo'), loginOpen: $('#loginOpen'),
-    logoutBtn: $('#logoutBtn')
+    logoutBtn: $('#logoutBtn'),
+    videoFile: $('#videoFile'), videoName: $('#videoName'), videoMeta: $('#videoMeta'),
+    videoPreview: $('#videoPreview'), videoClear: $('#videoClear')
   };
 
   var TAG_NAME = { cpp: 'C++', python: 'Python', mix: '跨语言' };
   var state = { tab: 'page', pageHtml: '', liHtml: '', md: '' };
+  var videoState = { file: null, name: '', poster: '', duration: 0 };
 
   function esc(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -622,6 +637,107 @@ int main() { return 0; }
     return 'post-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());
   }
 
+
+  /* ================= 视频 ================= */
+  function fmtSize(n) {
+    return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.round(n / 1024) + ' KB';
+  }
+  function fmtDur(sec) {
+    sec = Math.max(0, Math.round(sec || 0));
+    var m = Math.floor(sec / 60);
+    return m + ':' + pad(sec % 60);
+  }
+  function safeName(name) {
+    var ext = (name.match(/\.[a-z0-9]+$/i) || ['.mp4'])[0].toLowerCase();
+    var base = name.replace(/\.[a-z0-9]+$/i, '').replace(/[^\w\-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+    return (base || 'video') + ext;
+  }
+  function fileToB64(file) {
+    return new Promise(function (res, rej) {
+      var r = new FileReader();
+      r.onload = function () { res(String(r.result).split(',')[1]); };
+      r.onerror = rej;
+      r.readAsDataURL(file);
+    });
+  }
+
+  // 抓第一帧当封面
+  function grabPoster(url, file) {
+    var v = document.createElement('video');
+    v.muted = true; v.playsInline = true; v.preload = 'auto';
+    v.src = url;
+    var done = false;
+
+    function draw() {
+      if (done) return;
+      try {
+        var w = 720, h = Math.round(w * v.videoHeight / Math.max(1, v.videoWidth));
+        var cv = document.createElement('canvas');
+        cv.width = w; cv.height = Math.max(1, h || 405);
+        cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height);
+        var data = cv.toDataURL('image/jpeg', 0.82);
+        if (data && data.length > 2000) { videoState.poster = data; done = true; }
+      } catch (e) { /* 跨域或解码失败就不做封面 */ }
+      refreshVideoMeta();
+    }
+
+    v.addEventListener('loadedmetadata', function () {
+      if (v.duration && v.duration !== Infinity) videoState.duration = v.duration;
+      refreshVideoMeta();
+      try { v.currentTime = Math.min(0.12, (v.duration || 1) / 3); } catch (e) { draw(); }
+    });
+    v.addEventListener('seeked', draw);
+    v.addEventListener('loadeddata', draw);
+    // 必须挂到 DOM 里才会真正解码，用离屏定位藏起来
+    v.style.cssText = 'position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
+    document.body.appendChild(v);
+    v.load();
+
+    function cleanup() { if (v.parentNode) v.parentNode.removeChild(v); }
+    v.addEventListener('seeked', function () { setTimeout(cleanup, 300); });
+    // 浏览器不给解码时（缺 H.264 的 chromium），3 秒后放弃，正文仍可播放
+    setTimeout(function () { refreshVideoMeta(); cleanup(); }, 4000);
+  }
+
+  function refreshVideoMeta() {
+    if (!videoState.file) { els.videoMeta.textContent = ''; return; }
+    els.videoMeta.textContent = fmtSize(videoState.file.size) +
+      (videoState.duration ? ' · ' + fmtDur(videoState.duration) : '') +
+      (videoState.poster ? ' · 已抓取封面' : ' · 封面待生成');
+  }
+
+  function pickVideo(file) {
+    if (!file) return;
+    var MAX = 50 * 1048576;
+    if (file.size > MAX) { setLog('视频 ' + fmtSize(file.size) + '，超过 GitHub 单文件上限，先压到 50MB 以内。', 'err'); return; }
+    if (videoState.file && videoState.url) URL.revokeObjectURL(videoState.url);
+    videoState = { file: file, name: safeName(file.name), poster: '', duration: 0, url: URL.createObjectURL(file) };
+    els.videoName.textContent = file.name + '（上传后存为 ' + videoState.name + '）';
+    els.videoClear.hidden = false;
+    els.videoPreview.src = videoState.url;
+    els.videoPreview.hidden = false;
+    grabPoster(videoState.url, file);
+    refreshVideoMeta();
+    if (state.pageHtml) generate(true);
+  }
+
+  if (els.videoFile) {
+    els.videoFile.addEventListener('change', function () { pickVideo(this.files && this.files[0]); });
+  }
+  if (els.videoClear) {
+    els.videoClear.addEventListener('click', function () {
+      if (videoState.url) URL.revokeObjectURL(videoState.url);
+      videoState = { file: null, name: '', poster: '', duration: 0, url: '' };
+      els.videoFile.value = '';
+      els.videoName.textContent = '还没有选文件';
+      els.videoMeta.textContent = '';
+      els.videoPreview.removeAttribute('src');
+      els.videoPreview.hidden = true;
+      els.videoClear.hidden = true;
+      if (state.pageHtml) generate(true);
+    });
+  }
+
   var KIND_LABEL = { cpp: 'C++ · 笔记', python: 'Python · 笔记', mix: '跨语言 · 笔记' };
 
   // 从 Markdown 里取第一段代码的首行，做封面上的代码摘录
@@ -646,11 +762,30 @@ int main() { return 0; }
     var coverCls = kind === 'mix' ? 'k-mix' : (kind === 'python' ? 'k-py' : 'k-cpp');
     var snip = coverSnippet(f.md);
 
-    var coverHtml =
-'<div class="note-cover ' + coverCls + '">\n' +
-'  <span class="cover-lang">' + KIND_LABEL[kind] + '</span>\n' +
+    var mediaDir = '../media/' + f.slug + '/';
+    var hasVideo = !!videoState.file;
+    var hasPoster = hasVideo && !!videoState.poster;
+
+    var coverHtml;
+    if (hasPoster) {
+      coverHtml =
+'<div class="note-cover v ' + coverCls + '">\n' +
+'  <img class="note-cover-img" src="' + mediaDir + 'poster.jpg" alt="">\n' +
+'  <span class="cover-lang">' + KIND_LABEL[kind] + (videoState.duration ? ' · ' + fmtDur(videoState.duration) : '') + '</span>\n' +
+'</div>\n';
+    } else {
+      coverHtml =
+'<div class="note-cover' + (hasVideo ? ' has-video' : '') + ' ' + coverCls + '">\n' +
+'  <span class="cover-lang">' + KIND_LABEL[kind] + (hasVideo && videoState.duration ? ' · ' + fmtDur(videoState.duration) : '') + '</span>\n' +
 '  <pre class="cover-snip">' + esc(snip) + '</pre>\n' +
 '</div>\n';
+    }
+
+    var videoHtml = hasVideo
+      ? '<div class="note-video">\n  <video controls playsinline preload="metadata"' +
+        (hasPoster ? ' poster="' + mediaDir + 'poster.jpg"' : '') +
+        ' src="' + mediaDir + escape(videoState.name) + '"></video>\n</div>\n\n'
+      : '';
 
     var authorHtml =
 '<div class="note-author">\n' +
@@ -713,6 +848,7 @@ coverHtml +
 authorHtml + '\n' +
 '  <p class="lede">' + inlineMd(f.lede) + '</p>\n\n' +
 '  <div class="article-rule"></div>\n\n' +
+videoHtml +
 '  <div class="post-body">\n\n    ' + bodyHtml + '\n\n  </div>\n\n' +
 actionsHtml +
 '  <nav class="pager">\n    ' + prev + '\n    <a class="next" href="../index.html">\n      <span class="dir">回到</span>\n      <span class="ttl">全部笔记</span>\n    </a>\n  </nav>\n' +
@@ -726,12 +862,26 @@ FOOTER_HTML + '\n\n' +
     var coverCls = kind === 'mix' ? 'k-mix' : (kind === 'python' ? 'k-py' : 'k-cpp');
     var snip = coverSnippet(f.md);
 
-    return '<li data-tags="' + f.tags.join(' ') + '">\n' +
-'  <a class="feed-card" href="posts/' + f.slug + '.html">\n' +
-'    <div class="cover ' + coverCls + '">\n' +
+    var coverInner;
+    if (videoState.file && videoState.poster) {
+      coverInner =
+'      <img class="cover-img" src="media/' + f.slug + '/poster.jpg" alt="">\n' +
+'      <span class="cover-lang">' + KIND_LABEL[kind] + '</span>\n' +
+'      <span class="play-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>\n' +
+'      <span class="dur-chip">' + (videoState.duration ? fmtDur(videoState.duration) : '视频') + '</span>\n' +
+'      <span class="cover-mark">小木笔记</span>\n';
+    } else {
+      coverInner =
 '      <span class="cover-lang">' + KIND_LABEL[kind] + '</span>\n' +
 '      <code class="cover-snip">' + esc(snip) + '</code>\n' +
-'      <span class="cover-mark">小木笔记</span>\n' +
+(videoState.file ? '      <span class="play-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>\n' : '') +
+'      <span class="cover-mark">小木笔记</span>\n';
+    }
+
+    return '<li data-tags="' + f.tags.join(' ') + '">\n' +
+'  <a class="feed-card" href="posts/' + f.slug + '.html">\n' +
+'    <div class="cover' + (videoState.file && videoState.poster ? ' v' : '') + ' ' + coverCls + '">\n' +
+coverInner +
 '    </div>\n' +
 '    <div class="card-body">\n' +
 '      <h2 class="card-title">' + esc(f.title) + '</h2>\n' +
@@ -889,6 +1039,20 @@ FOOTER_HTML + '\n\n' +
       '/contents/' + path + '?ref=' + encodeURIComponent(els.branch.value.trim() || 'main');
   }
 
+  async function putContent(path, b64, message) {
+    var repo = els.repo.value.trim();
+    var r = await fetch('https://api.github.com/repos/' + repo + '/contents/' + path, {
+      method: 'PUT',
+      headers: ghHeaders(),
+      body: JSON.stringify({ message: message, content: b64, branch: els.branch.value.trim() || 'main' })
+    });
+    if (!r.ok) {
+      var e = await r.json().catch(function () { return {}; });
+      throw new Error(path + ' 上传失败：' + (e.message || r.status));
+    }
+    return r.json();
+  }
+
   async function publish() {
     var btn = $('#pubBtn');
     var repo = els.repo.value.trim();
@@ -913,6 +1077,18 @@ FOOTER_HTML + '\n\n' +
       // 已存在就停下，避免覆盖
       var exist = await fetch(apiUrl(pagePath), { headers: ghHeaders() });
       if (exist.status === 200) throw new Error(pagePath + ' 已存在，换个文件名。');
+
+      // 先传视频，文章里引用它
+      if (videoState.file) {
+        var mediaDir = 'media/' + f.slug + '/';
+        setLog('上传视频 ' + fmtSize(videoState.file.size) + ' …（网速慢要等一会）');
+        await putContent(mediaDir + videoState.name, await fileToB64(videoState.file), 'media: ' + f.title);
+        if (videoState.poster) {
+          setLog('上传封面帧…');
+          await putContent(mediaDir + 'poster.jpg', videoState.poster.split(',')[1], 'media: poster ' + f.title);
+        }
+        setLog('视频和封面已上传 ✓', 'ok');
+      }
 
       setLog('提交文章 ' + pagePath + ' …');
       var put1 = await fetch(
