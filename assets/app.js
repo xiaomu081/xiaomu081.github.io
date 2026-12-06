@@ -241,6 +241,75 @@
     });
   }
 
+
+  /* ---------------- 笔记详情：点赞 / 收藏 / 关注 ---------------- */
+  function initNoteActions() {
+    var bar = document.querySelector('.action-bar');
+    if (!bar) return;
+
+    var slug = (location.pathname.split('/').pop() || 'note').replace(/\.html$/, '');
+    var KEY = 'xm-note-' + slug;
+
+    var saved = {};
+    try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+
+    var likeBtn = bar.querySelector('[data-act="like"]');
+    var saveBtn = bar.querySelector('[data-act="save"]');
+    var shareBtn = bar.querySelector('[data-act="share"]');
+
+    function paint() {
+      if (likeBtn) {
+        likeBtn.classList.toggle('liked', !!saved.like);
+        var n = likeBtn.querySelector('.num');
+        if (n) n.textContent = saved.like ? 1 : 0;
+      }
+      if (saveBtn) saveBtn.classList.toggle('saved', !!saved.save);
+    }
+
+    function persist() {
+      try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+    }
+
+    if (likeBtn) likeBtn.addEventListener('click', function () {
+      saved.like = !saved.like; persist(); paint();
+      likeBtn.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.22)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' });
+    });
+
+    if (saveBtn) saveBtn.addEventListener('click', function () {
+      saved.save = !saved.save; persist(); paint();
+    });
+
+    if (shareBtn) shareBtn.addEventListener('click', function () {
+      var data = { title: document.title, url: location.href };
+      if (navigator.share) { navigator.share(data).catch(function () {}); return; }
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(location.href).then(function () {
+          var t = shareBtn.querySelector('span');
+          if (t) { var old = t.textContent; t.textContent = '已复制'; setTimeout(function () { t.textContent = old; }, 1400); }
+        }).catch(function () {});
+      }
+    });
+
+    paint();
+
+    var follow = document.querySelector('.follow');
+    if (follow) {
+      var FKEY = 'xm-follow';
+      var on = false;
+      try { on = localStorage.getItem(FKEY) === '1'; } catch (e) {}
+      var syncFollow = function () {
+        follow.classList.toggle('on', on);
+        follow.textContent = on ? '已关注' : '关注';
+      };
+      syncFollow();
+      follow.addEventListener('click', function () {
+        on = !on;
+        try { localStorage.setItem(FKEY, on ? '1' : '0'); } catch (e) {}
+        syncFollow();
+      });
+    }
+  }
+
   /* ---------------- 启动 ---------------- */
   // 暴露给 write.html 的实时预览用
   window.XM = { highlight: highlight };
@@ -251,6 +320,7 @@
     initCopy();
     initScroll();
     initFilter();
+    initNoteActions();
   }
 
   if (document.readyState === 'loading') {
