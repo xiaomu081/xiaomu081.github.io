@@ -218,11 +218,10 @@
   <div class="wrap wide header-in">
     <a class="brand" href="index.html">
       <span class="mark" aria-hidden="true"></span>
-      <span class="brand-name">小木</span>
-      <span class="brand-sub">CODE NOTES</span>
-    </a>
+      <span class="brand-name">小木笔记</span>
+          </a>
     <nav class="nav">
-      <a href="index.html">文章</a>
+      <a href="index.html">发现</a>
       <a href="about.html">关于</a>
     </nav>
     <button class="auth-chip" id="authChip" type="button">
@@ -414,7 +413,7 @@ int main() { return 0; }
 
 <footer class="site-footer">
   <div class="wrap wide footer-in">
-    <span>© 2026 小木 · 内容原创，转载请注明出处</span>
+    <span>© 2026 小木笔记 · 内容原创，转载请注明出处</span>
     <span>托管于 <a href="https://pages.github.com/" target="_blank" rel="noopener">GitHub Pages</a></span>
   </div>
 </footer>
@@ -623,16 +622,72 @@ int main() { return 0; }
     return 'post-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());
   }
 
+  var KIND_LABEL = { cpp: 'C++ · 笔记', python: 'Python · 笔记', mix: '跨语言 · 笔记' };
+
+  // 从 Markdown 里取第一段代码的首行，做封面上的代码摘录
+  function coverSnippet(md) {
+    var m = md.match(/```([a-zA-Z+]*)\n([\s\S]*?)```/);
+    if (!m) return '';
+    var lines = m[2].split('\n');
+    for (var i = 0; i < lines.length; i++) {
+      if (lines[i].trim()) return lines[i].trim().slice(0, 64);
+    }
+    return '';
+  }
+
+  function coverKind(tags) {
+    if (tags.indexOf('mix') !== -1) return 'mix';
+    if (tags.indexOf('cpp') !== -1 && tags.indexOf('python') !== -1) return 'mix';
+    return tags.indexOf('python') !== -1 ? 'python' : 'cpp';
+  }
+
   function buildPage(f) {
-    var tagsHtml = f.tags.map(function (t) {
-      return '<span class="tag tag-' + t + '">' + TAG_NAME[t] + '</span>';
-    }).join('\n    ');
+    var kind = coverKind(f.tags);
+    var coverCls = kind === 'mix' ? 'k-mix' : (kind === 'python' ? 'k-py' : 'k-cpp');
+    var snip = coverSnippet(f.md);
+
+    var coverHtml =
+'<div class="note-cover ' + coverCls + '">\n' +
+'  <span class="cover-lang">' + KIND_LABEL[kind] + '</span>\n' +
+'  <pre class="cover-snip">' + esc(snip) + '</pre>\n' +
+'</div>\n';
+
+    var authorHtml =
+'<div class="note-author">\n' +
+'  <span class="note-ava"></span>\n' +
+'  <div>\n' +
+'    <div class="note-name">小木</div>\n' +
+'    <div class="note-meta">' + f.human + ' · ' + f.minutes + ' 分钟</div>\n' +
+'  </div>\n' +
+'  <button class="follow" type="button">关注</button>\n' +
+'</div>\n';
+
+    var tagLinks = f.tags.map(function (t) {
+      return '<a href="../index.html">#' + TAG_NAME[t] + '</a>';
+    }).join('');
+
+    var actionsHtml =
+'<div class="note-tags">' + tagLinks + '</div>\n\n' +
+'<div class="action-bar">\n' +
+'  <button class="act" data-act="like" type="button" aria-label="点赞">\n' +
+'    <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-9.3A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7 3.7C19 15.6 12 20 12 20z"/></svg>\n' +
+'    <span class="num">0</span>\n' +
+'  </button>\n' +
+'  <button class="act" data-act="save" type="button" aria-label="收藏">\n' +
+'    <svg viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4.2L6 20z"/></svg>\n' +
+'    <span>收藏</span>\n' +
+'  </button>\n' +
+'  <button class="act" data-act="share" type="button" aria-label="分享">\n' +
+'    <svg viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M12 3v12"/><path d="m8 7 4-4 4 4"/></svg>\n' +
+'    <span>分享</span>\n' +
+'  </button>\n' +
+'</div>\n\n';
 
     var bodyHtml = mdToHtml(f.md);
 
     var prev = (f.prevTitle && f.prevHref)
       ? '<a href="' + esc(f.prevHref) + '">\n      <span class="dir">上一篇</span>\n      <span class="ttl">' + esc(f.prevTitle) + '</span>\n    </a>'
-      : '<a href="../index.html">\n      <span class="dir">回到</span>\n      <span class="ttl">全部笔记</span>\n    </a>';
+      : '';
 
     var desc = stripMd(f.lede || (f.md.replace(/[#>`*|\-]/g, '').slice(0, 60) + '…'));
 
@@ -641,7 +696,7 @@ int main() { return 0; }
 '<head>\n' +
 '<meta charset="UTF-8">\n' +
 '<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
-'<title>' + esc(f.title) + ' · 小木的代码笔记</title>\n' +
+'<title>' + esc(f.title) + ' · 小木笔记</title>\n' +
 '<meta name="description" content="' + esc(desc) + '">\n' +
 '<meta property="og:title" content="' + esc(f.title) + '">\n' +
 '<meta property="og:type" content="article">\n' +
@@ -651,18 +706,15 @@ int main() { return 0; }
 '<body>\n\n' +
 HEADER_HTML + '\n\n' +
 '<div class="progress" aria-hidden="true"></div>\n\n' +
-'<main>\n' +
-'<article class="article wrap">\n' +
-'  <div class="kicker">\n' +
-'    ' + tagsHtml + '\n' +
-'    <time datetime="' + f.iso + '">' + f.human + '</time>\n' +
-'    <span>·</span>\n' +
-'    <span>' + f.minutes + ' 分钟</span>\n' +
-'  </div>\n\n' +
+'<main class="note">\n' +
+coverHtml +
+'<article class="article">\n' +
 '  <h1>' + esc(f.title) + '</h1>\n\n' +
+authorHtml + '\n' +
 '  <p class="lede">' + inlineMd(f.lede) + '</p>\n\n' +
 '  <div class="article-rule"></div>\n\n' +
 '  <div class="post-body">\n\n    ' + bodyHtml + '\n\n  </div>\n\n' +
+actionsHtml +
 '  <nav class="pager">\n    ' + prev + '\n    <a class="next" href="../index.html">\n      <span class="dir">回到</span>\n      <span class="ttl">全部笔记</span>\n    </a>\n  </nav>\n' +
 '</article>\n</main>\n\n' +
 FOOTER_HTML + '\n\n' +
@@ -670,21 +722,25 @@ FOOTER_HTML + '\n\n' +
   }
 
   function buildLi(f) {
-    var tagsHtml = f.tags.map(function (t) {
-      return '<span class="tag tag-' + t + '">' + TAG_NAME[t] + '</span>';
-    }).join('\n              ');
-
-    var excerpt = stripMd(f.lede) || stripMd(f.md.replace(/[#>`*|\-]/g, '')).replace(/\s+/g, ' ').slice(0, 60) + '…';
+    var kind = coverKind(f.tags);
+    var coverCls = kind === 'mix' ? 'k-mix' : (kind === 'python' ? 'k-py' : 'k-cpp');
+    var snip = coverSnippet(f.md);
 
     return '<li data-tags="' + f.tags.join(' ') + '">\n' +
-'  <a class="post-item" href="posts/' + f.slug + '.html">\n' +
-'    <time datetime="' + f.iso + '">' + f.human + '</time>\n' +
-'    <div>\n' +
-'      <h2>' + esc(f.title) + '</h2>\n' +
-'      <p>' + esc(excerpt) + '</p>\n' +
-'      <div class="post-meta">\n' +
-'        ' + tagsHtml + '\n' +
-'        <span>· ' + f.minutes + ' 分钟</span>\n' +
+'  <a class="feed-card" href="posts/' + f.slug + '.html">\n' +
+'    <div class="cover ' + coverCls + '">\n' +
+'      <span class="cover-lang">' + KIND_LABEL[kind] + '</span>\n' +
+'      <code class="cover-snip">' + esc(snip) + '</code>\n' +
+'      <span class="cover-mark">小木笔记</span>\n' +
+'    </div>\n' +
+'    <div class="card-body">\n' +
+'      <h2 class="card-title">' + esc(f.title) + '</h2>\n' +
+'      <div class="card-foot">\n' +
+'        <span class="card-ava"></span>\n' +
+'        <span class="card-who">小木</span>\n' +
+'        <span class="dot">·</span>\n' +
+'        <span>' + f.minutes + ' 分钟</span>\n' +
+'        <span class="date">' + f.human.slice(5) + '</span>\n' +
 '      </div>\n' +
 '    </div>\n' +
 '  </a>\n' +
@@ -696,11 +752,10 @@ FOOTER_HTML + '\n\n' +
 '  <div class="wrap wide header-in">\n' +
 '    <a class="brand" href="../index.html">\n' +
 '      <span class="mark" aria-hidden="true"></span>\n' +
-'      <span class="brand-name">小木</span>\n' +
-'      <span class="brand-sub">CODE NOTES</span>\n' +
+'      <span class="brand-name">小木笔记</span>\n' +
 '    </a>\n' +
 '    <nav class="nav">\n' +
-'      <a href="../index.html" aria-current="page">文章</a>\n' +
+'      <a href="../index.html" aria-current="page">发现</a>\n' +
 '      <a href="../about.html">关于</a>\n' +
 '    </nav>\n' +
 '    <button class="theme" id="themeToggle" type="button" aria-label="切换主题">\n' +
