@@ -1,9 +1,6 @@
 {
-  "smartlauncher": {
-    "versionCode": 16,
-    "versionName": "2.5",
-    "apkUrl": "https://gh-proxy.com/https://raw.githubusercontent.com/xiaomu081/xiaomu081.github.io/main/SmartLauncher.apk",
-    "apkUrlAlt": "https://aka.doubaocdn.com/s/9ESwULJt9E",
-    "changelog": "1. 更新模块改为多源：加速镜像、GitHub 直连、国内 CDN 依次尝试\n2. 全部应用改为全量扫描，不再漏掉只声明单一入口的应用\n3. 扫描改到后台线程，进入页面不再卡顿"
-  }
+  "versionCode": 17,
+  "versionName": "2.6",
+  "changelog": "1. 入口找不到应用：可从已装应用里手动指定，下次自动记住；2. 新增自带应用商店页；3. 全部应用支持只声明电视入口的应用",
+  "apkUrl": "https://gh-proxy.com/https://raw.githubusercontent.com/xiaomu081/xiaomu081.github.io/main/SmartLauncher.apk"
 }
