@@ -1,6 +1,7 @@
 {
-  "versionName": "2.7",
-  "versionCode": 18,
+  "apkUrl": "https://gh-proxy.com/https://raw.githubusercontent.com/xiaomu081/xiaomu081.github.io/main/SmartLauncher.apk?v=18",
+  "apkUrlAlt": "https://raw.githubusercontent.com/xiaomu081/xiaomu081.github.io/main/SmartLauncher.apk?v=18",
   "changelog": "1. 全部应用网格按屏幕宽度自动排布，遥控往右不会再选中看不见的应用；2. 新增「含系统应用」开关，可看到没有启动入口的应用并进入其应用信息页",
-  "apkUrl": "https://gh-proxy.com/https://raw.githubusercontent.com/xiaomu081/xiaomu081.github.io/main/SmartLauncher.apk"
+  "versionName": "2.7",
+  "versionCode": 18
 }
