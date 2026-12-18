@@ -1,6 +1,6 @@
 {
-  "versionCode": 17,
-  "versionName": "2.6",
-  "changelog": "1. 入口找不到应用：可从已装应用里手动指定，下次自动记住；2. 新增自带应用商店页；3. 全部应用支持只声明电视入口的应用",
+  "versionName": "2.7",
+  "versionCode": 18,
+  "changelog": "1. 全部应用网格按屏幕宽度自动排布，遥控往右不会再选中看不见的应用；2. 新增「含系统应用」开关，可看到没有启动入口的应用并进入其应用信息页",
   "apkUrl": "https://gh-proxy.com/https://raw.githubusercontent.com/xiaomu081/xiaomu081.github.io/main/SmartLauncher.apk"
 }
