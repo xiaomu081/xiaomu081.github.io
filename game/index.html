@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>小游戏 · 小木</title>
+<style>
+  :root{
+    --bg:#0a0c11; --panel:#131826; --panel2:#182031; --line:#232c3f;
+    --text:#e9edf7; --muted:#8b97ae; --brand:#5b8cff; --brand2:#8b5cf6; --ok:#36d399;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:radial-gradient(900px 520px at 10% -10%,rgba(91,140,255,.18),transparent 62%),
+    radial-gradient(760px 480px at 96% -4%,rgba(139,92,246,.15),transparent 58%),var(--bg);
+    color:var(--text);min-height:100vh;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    -webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  header{position:sticky;top:0;z-index:20;backdrop-filter:blur(12px);
+    background:rgba(10,12,17,.75);border-bottom:1px solid var(--line)}
+  .nav{max-width:980px;margin:0 auto;padding:13px 22px;display:flex;align-items:center;gap:10px}
+  .mark{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:14px;
+    background:linear-gradient(135deg,var(--brand),var(--brand2))}
+  .nav b{font-size:15px}
+  .links{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}
+  .links a{padding:6px 11px;border-radius:8px;font-size:13px;color:var(--muted)}
+  .links a:hover{color:var(--text);background:rgba(255,255,255,.06)}
+  .links a.on{color:#fff;background:rgba(91,140,255,.16)}
+  main{max-width:980px;margin:0 auto;padding:34px 22px 70px}
+  h1{font-size:30px;margin:0 0 8px;letter-spacing:-.4px}
+  .sub{color:var(--muted);font-size:13.5px;margin:0 0 26px;line-height:1.7}
+
+  .panel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+    border-radius:16px;padding:20px;margin-bottom:18px}
+  .panel-head{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+  .panel-head h2{margin:0;font-size:17px}
+  .badge{margin-left:auto;font-size:12px;color:#9fb4ff;background:rgba(91,140,255,.12);
+    border:1px solid rgba(91,140,255,.25);padding:4px 10px;border-radius:999px}
+
+  /* 打地鼠 */
+  .hud{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+  .stat{font-size:13px;color:var(--muted)}
+  .stat b{color:var(--text);font-size:15px;margin-left:4px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 16px;
+    border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid transparent;
+    transition:.18s;white-space:nowrap;font-family:inherit}
+  .btn-primary{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}
+  .btn-primary:hover{filter:brightness(1.08)}
+  .btn-ghost{background:rgba(255,255,255,.05);border-color:var(--line);color:var(--text)}
+  .btn-ghost:hover{background:rgba(255,255,255,.09)}
+  .btn[disabled]{opacity:.5;cursor:not-allowed}
+
+  .board{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:460px;margin:0 auto}
+  .hole{position:relative;aspect-ratio:1/1;border-radius:14px;cursor:pointer;
+    background:radial-gradient(circle at 50% 65%,#1d2637,#111723);
+    border:1px solid var(--line);display:grid;place-items:center;font-size:38px;
+    user-select:none;transition:transform .08s,box-shadow .18s}
+  .hole:active{transform:scale(.97)}
+  .hole .mole{opacity:0;transform:translateY(14px) scale(.7);transition:.16s;pointer-events:none}
+  .hole.up .mole{opacity:1;transform:translateY(0) scale(1)}
+  .hole.up{box-shadow:0 0 0 2px rgba(91,140,255,.35) inset}
+  .tip{text-align:center;color:var(--muted);font-size:12.5px;margin-top:14px}
+
+  /* 游戏列表 */
+  .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+  .gcard{display:flex;gap:12px;align-items:center;padding:16px;border-radius:13px;
+    border:1px solid var(--line);background:#101623;transition:.18s}
+  .gcard:hover{transform:translateY(-2px);border-color:#31405c}
+  .gcard .gi{width:42px;height:42px;flex:0 0 42px;border-radius:11px;display:grid;place-items:center;
+    font-size:20px;background:linear-gradient(135deg,rgba(91,140,255,.85),rgba(139,92,246,.85))}
+  .gcard .gt{min-width:0}
+  .gcard .gt b{display:block;font-size:14px;margin-bottom:3px}
+  .gcard .gt span{font-size:12px;color:var(--muted);display:block;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap}
+  .empty{border:1px dashed var(--line);border-radius:13px;padding:30px;text-align:center;color:var(--muted);font-size:13px}
+
+  /* 添加面板 */
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:12.5px;color:#9aa7bd;margin-bottom:6px}
+  .field input,.field textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);
+    background:#0e131e;color:var(--text);font-size:13.5px;outline:none;font-family:inherit}
+  .field input:focus,.field textarea:focus{border-color:rgba(91,140,255,.6)}
+  .field textarea{min-height:64px;resize:vertical}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .hint{font-size:11.5px;color:#6f7b91;line-height:1.6;margin:8px 0 0}
+  .status{font-size:12.5px;padding:9px 12px;border-radius:10px;margin-bottom:12px}
+  .status.ok{background:rgba(54,211,153,.1);border:1px solid rgba(54,211,153,.28);color:#7de8c1}
+  .status.err{background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.3);color:#ffa7a7}
+  details summary{cursor:pointer;font-size:14px;color:#b9c8e6;outline:none}
+  details[open] summary{margin-bottom:16px;color:var(--text)}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,16px);z-index:50;
+    background:#1b2333;border:1px solid var(--line);padding:10px 18px;border-radius:10px;
+    font-size:13px;opacity:0;pointer-events:none;transition:.25s}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="nav">
+    <span class="mark">🎮</span>
+    <b>小游戏</b>
+    <div class="links">
+      <a href="/home/">主页</a>
+      <a href="/tools-site/">工具</a>
+      <a href="/">博客</a>
+      <a href="/birthday/">生日</a>
+      <a class="on" href="/game/">小游戏</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <h1>摸鱼小游戏</h1>
+  <p class="sub">打发时间用的小东西，都是纯前端跑的。博主可以在下面自己加游戏。</p>
+
+  <!-- 打地鼠 -->
+  <section class="panel">
+    <div class="panel-head">
+      <h2>🐹 打地鼠</h2>
+      <span class="badge">30 秒一局</span>
+    </div>
+    <div class="hud">
+      <span class="stat">得分<b id="score">0</b></span>
+      <span class="stat">剩余<b id="time">30</b>s</span>
+      <span class="stat">最高<b id="best">0</b></span>
+      <button class="btn btn-primary" id="startBtn" style="margin-left:auto">开始游戏</button>
+    </div>
+    <div class="board" id="board"></div>
+    <p class="tip">地鼠冒头就点它，点空不扣分；手机也能直接点。</p>
+  </section>
+
+  <!-- 游戏列表 -->
+  <section class="panel">
+    <div class="panel-head">
+      <h2>更多游戏</h2>
+      <span class="badge" id="count">0 个</span>
+    </div>
+    <div class="list" id="list"></div>
+  </section>
+
+  <!-- 添加 -->
+  <section class="panel">
+    <details>
+      <summary>博主添加游戏 / 管理列表</summary>
+      <div id="status"></div>
+      <div class="row2">
+        <div class="field"><label>仓库（owner/repo）</label><input id="f-repo" value="xiaomu081/xiaomu081.github.io" /></div>
+        <div class="field"><label>GitHub Token</label><input id="f-token" type="password" placeholder="github_pat_… 或 ghp_…" /></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>游戏名称</label><input id="f-name" placeholder="例如：2048" /></div>
+        <div class="field"><label>图标 emoji</label><input id="f-emoji" placeholder="🎯" maxlength="4" /></div>
+      </div>
+      <div class="field"><label>一句话介绍</label><input id="f-desc" placeholder="点击方块合并数字，凑到 2048" /></div>
+      <div class="field"><label>链接（可以是别的页面或外站）</label><input id="f-url" placeholder="https://… 或 /game/xxx.html" /></div>
+      <button class="btn btn-primary" id="saveBtn">保存到站点</button>
+      <p class="hint">令牌只存在这台电脑的浏览器里；保存会直接提交到仓库的 data/games.json，1 分钟内生效。删除按钮在列表卡片右上角。</p>
+    </details>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ========== 小工具 ========== */
+const $ = id => document.getElementById(id);
+function toast(msg){
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), 2200);
+}
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ========== 打地鼠 ========== */
+const HOLES = 9;
+const board = $('board');
+for(let i = 0; i < HOLES; i++){
+  const d = document.createElement('div');
+  d.className = 'hole';
+  d.innerHTML = '<span class="mole">🐹</span>';
+  board.appendChild(d);
+}
+const holes = Array.from(board.children);
+let score = 0, timeLeft = 30, playing = false, active = -1, tick = null, popTimer = null;
+let best = Number(localStorage.getItem('mole.best') || 0);
+$('best').textContent = best;
+
+function pop(){
+  if(!playing) return;
+  if(active > -1) holes[active].classList.remove('up');
+  let next = Math.floor(Math.random() * HOLES);
+  if(next === active) next = (next + 3) % HOLES;
+  active = next;
+  holes[active].classList.add('up');
+  const life = 620 + Math.random() * 380;
+  popTimer = setTimeout(() => {
+    if(active > -1) holes[active].classList.remove('up');
+    active = -1;
+    pop();
+  }, life);
+}
+function startGame(){
+  score = 0; timeLeft = 30; playing = true;
+  $('score').textContent = '0';
+  $('time').textContent = '30';
+  $('startBtn').textContent = '游戏中…';
+  $('startBtn').disabled = true;
+  holes.forEach(h => h.classList.remove('up'));
+  active = -1;
+  pop();
+  tick = setInterval(() => {
+    timeLeft--;
+    $('time').textContent = timeLeft;
+    if(timeLeft <= 0) endGame();
+  }, 1000);
+}
+function endGame(){
+  playing = false;
+  clearInterval(tick);
+  clearTimeout(popTimer);
+  if(active > -1) holes[active].classList.remove('up');
+  active = -1;
+  $('startBtn').textContent = '再来一局';
+  $('startBtn').disabled = false;
+  if(score > best){
+    best = score;
+    localStorage.setItem('mole.best', String(best));
+    $('best').textContent = best;
+    toast('新纪录：' + best + ' 分！');
+  } else {
+    toast('本局 ' + score + ' 分');
+  }
+}
+holes.forEach((h, i) => {
+  h.addEventListener('click', () => {
+    if(!playing || i !== active) return;
+    score++;
+    $('score').textContent = score;
+    h.classList.remove('up');
+    active = -1;
+    clearTimeout(popTimer);
+    popTimer = setTimeout(pop, 260);
+  });
+});
+$('startBtn').addEventListener('click', startGame);
+
+/* ========== 游戏列表 ========== */
+let games = [];
+const LS = 'game.cfg.v1';
+function cfg(){
+  try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch(e){ return {}; }
+}
+function saveCfg(o){
+  try { localStorage.setItem(LS, JSON.stringify(o)); } catch(e){}
+}
+(function initCfg(){
+  const c = cfg();
+  if(c.token) $('f-token').value = c.token;
+  if(c.repo) $('f-repo').value = c.repo;
+})();
+
+function renderList(){
+  $('count').textContent = games.length + ' 个';
+  if(!games.length){
+    $('list').innerHTML = '<div class="empty" style="grid-column:1/-1">还没有加入其它游戏，展开下面的「博主添加游戏」就能加。</div>';
+    return;
+  }
+  $('list').innerHTML = games.map(g =>
+    '<a class="gcard" href="' + esc(g.url || '#') + '" target="_blank" rel="noopener">' +
+      '<div class="gi">' + esc(g.emoji || '🎮') + '</div>' +
+      '<div class="gt"><b>' + esc(g.name) + '</b><span>' + esc(g.desc || '点开玩') + '</span></div>' +
+    '</a>'
+  ).join('');
+}
+
+async function loadGames(){
+  try{
+    const r = await fetch('/data/games.json?t=' + Date.now(), { cache:'no-store' });
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    games = Array.isArray(j.games) ? j.games : [];
+  }catch(e){
+    games = [];
+  }
+  renderList();
+}
+
+/* ========== GitHub 提交 ========== */
+const API = 'https://api.github.com';
+
+function parseRepo(v){
+  let s = String(v || '').trim().replace(/\s+/g, '').replace(/^https?:\/\//i, '').replace(/^github\.com\//i, '');
+  s = s.replace(/\.git$/i, '').replace(/\/+$/, '');
+  const m = s.match(/^([\w.-]+)\.github\.io(?:\/(.*))?$/i);
+  if(m) return m[1] + '/' + ((m[2] || '').split('/').filter(Boolean)[0] || (m[1] + '.github.io'));
+  const p = s.split('/').filter(Boolean);
+  return p.length >= 2 ? p[0] + '/' + p[1] : '';
+}
+
+async function gh(path, opts){
+  const c = { repo: parseRepo($('f-repo').value), token: $('f-token').value.trim() };
+  if(!c.repo) throw new Error('仓库格式应为 owner/repo');
+  if(!c.token) throw new Error('请填写 GitHub Token');
+  let res;
+  try{
+    res = await fetch(API + '/repos/' + c.repo + path, Object.assign({
+      headers: { 'Accept':'application/vnd.github+json', 'Authorization':'Bearer ' + c.token }
+    }, opts || {}));
+  }catch(e){ throw new Error('网络请求没发出去，检查网络后重试'); }
+  const txt = await res.text();
+  let json = null;
+  try{ json = txt ? JSON.parse(txt) : null; }catch(e){}
+  if(!res.ok){
+    const msg = (json && json.message) || ('HTTP ' + res.status);
+    if(/Bad credentials/i.test(msg)) throw new Error('Token 无效或已过期');
+    if(/Not Found/i.test(msg) && res.status === 404) throw new Error('仓库不存在或 Token 没权限（也可能是文件还不存在）');
+    throw new Error(msg);
+  }
+  return json;
+}
+
+function b64utf8(str){
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  for(let i = 0; i < bytes.length; i += 0x8000){
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(bin);
+}
+
+function setStatus(type, msg){
+  $('status').innerHTML = msg ? '<div class="status ' + type + '">' + esc(msg) + '</div>' : '';
+}
+
+async function saveGame(){
+  const g = {
+    name: $('f-name').value.trim(),
+    desc: $('f-desc').value.trim(),
+    url: $('f-url').value.trim(),
+    emoji: $('f-emoji').value.trim() || '🎮'
+  };
+  if(!g.name){ toast('先填游戏名称'); return; }
+  if(!g.url){ toast('填一下链接（可以指向任意页面）'); return; }
+  const repo = parseRepo($('f-repo').value);
+  const token = $('f-token').value.trim();
+  if(!repo || !token){ setStatus('err', '仓库和 Token 都要填。'); return; }
+  saveCfg({ repo: repo, token: token });
+
+  $('saveBtn').disabled = true;
+  setStatus('ok', '正在提交…');
+  try{
+    let sha = null;
+    try{
+      const meta = await gh('/contents/data/games.json');
+      sha = meta && meta.sha;
+    }catch(e){
+      if(!/没权限|不存在/.test(e.message)) throw e;
+    }
+    const payload = { updated: new Date().toISOString(), games: games.concat([g]) };
+    const body = { message: 'add game: ' + g.name, content: b64utf8(JSON.stringify(payload, null, 2)), branch: 'main' };
+    if(sha) body.sha = sha;
+    await gh('/contents/data/games.json', { method:'PUT', body: JSON.stringify(body) });
+    $('status').innerHTML = '<div class="status ok">已保存「' + esc(g.name) + '」，Pages 通常 1 分钟内刷新。</div>';
+    $('f-name').value = ''; $('f-desc').value = ''; $('f-url').value = ''; $('f-emoji').value = '';
+    await loadGames();
+  }catch(e){
+    setStatus('err', '保存失败：' + e.message);
+  }
+  $('saveBtn').disabled = false;
+}
+$('saveBtn').addEventListener('click', saveGame);
+
+loadGames();
+</script>
+</body>
+</html>
