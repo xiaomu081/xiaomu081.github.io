@@ -220,12 +220,12 @@
 
 <header class="site-header">
   <div class="wrap wide header-in">
-    <a class="brand" href="index.html">
+    <a class="brand" href="/blog/">
       <span class="mark" aria-hidden="true"><img src="assets/icon.svg" alt=""></span>
       <span class="brand-name">小木笔记</span>
           </a>
     <nav class="nav">
-      <a href="index.html">发现</a>
+      <a href="/blog/">发现</a>
       <a href="about.html">关于</a>
     </nav>
     <button class="auth-chip" id="authChip" type="button">
@@ -883,7 +883,7 @@ FOOTER_HTML + '\n\n' +
     }
 
     return '<li data-tags="' + f.tags.join(' ') + '">\n' +
-'  <a class="feed-card" href="posts/' + f.slug + '.html">\n' +
+'  <a class="feed-card" href="/posts/' + f.slug + '.html">\n' +
 '    <div class="cover' + (videoState.file && videoState.poster ? ' v' : '') + ' ' + coverCls + '">\n' +
 coverInner +
 '    </div>\n' +
