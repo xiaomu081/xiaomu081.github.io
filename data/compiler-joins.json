@@ -1,0 +1,14 @@
+{
+  "updated": "2026-12-27T08:16:25.298Z",
+  "joins": [
+    {
+      "id": "jmy5kquhez50d",
+      "u": "xiaomu_test_join",
+      "salt": "a1b2c3d4e5f6",
+      "ph": "5ce19dd86500969e5266178471d57554a37f30300af3ccf3ba912326481bbded",
+      "note": "自动化测试，稍后删除",
+      "status": "pending",
+      "at": 1798359385298
+    }
+  ]
+}
