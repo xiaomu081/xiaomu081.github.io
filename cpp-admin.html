@@ -316,8 +316,40 @@ function unb64utf8(b64){
   const bin = atob(b64.replace(/\s/g, ''));
   return new TextDecoder('utf-8').decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
 }
+const memToken = () => {
+  const a = $('gToken') && $('gToken').value ? $('gToken').value.trim() : '';
+  const b = $('sToken') && $('sToken').value ? $('sToken').value.trim() : '';
+  return (a || b || getToken()).trim();
+};
 async function ghRead(path){
-  const r = await fetch(GH_API + path + '?t=' + Date.now(), { headers: { 'Accept': 'application/vnd.github+json' }, cache: 'no-store' });
+  const tok = memToken();
+  let limited = false;
+  try {
+    const headers = { 'Accept': 'application/vnd.github+json' };
+    if (tok) headers['Authorization'] = 'Bearer ' + tok;
+    const r = await fetch(GH_API + path + '?t=' + Date.now(), { headers, cache: 'no-store' });
+    if (r.status === 404) return null;
+    if (r.ok) {
+      const j = await r.json();
+      return { sha: j.sha, json: JSON.parse(unb64utf8(j.content)) };
+    }
+    if (r.status === 403 || r.status === 429) limited = true;
+    else if (r.status === 401) throw new Error('Token 无效或已过期，请重新填写');
+    else throw new Error('读取 ' + path + ' 失败：HTTP ' + r.status);
+  } catch (e) {
+    if (/Token 无效|HTTP [45]\d\d/.test(e.message || '') && !limited) throw e;
+    limited = true;
+  }
+  // 限流/网络异常 → 走 jsDelivr 只读镜像，先让页面能用起来
+  const r2 = await fetch('https://fastly.jsdelivr.net/gh/' + REPO + '@main/' + path + '?t=' + Date.now());
+  if (r2.status === 404) return null;
+  if (!r2.ok) throw new Error('读取 ' + path + ' 失败：' + (limited ? 'GitHub 接口被限流（未登录每小时 60 次），请填写 Token 后重试' : '网络异常，请重试'));
+  return { sha: null, mirror: true, json: await r2.json() };
+}
+async function ghReadAuth(path){
+  const tok = getToken();
+  if (!tok) throw new Error('请先填写 GitHub Token（写入仓库需要）');
+  const r = await fetch(GH_API + path + '?t=' + Date.now(), { headers: { 'Accept': 'application/vnd.github+json', 'Authorization': 'Bearer ' + tok }, cache: 'no-store' });
   if (r.status === 404) return null;
   if (!r.ok) throw new Error('读取 ' + path + ' 失败：HTTP ' + r.status);
   const j = await r.json();
@@ -343,10 +375,10 @@ async function ghWrite(path, obj, msg){
     }
     return 'ok';
   };
-  const cur = await ghRead(path);
+  const cur = await ghReadAuth(path);
   let res = await doPut(cur && cur.sha);
   if (res === 'conflict') {
-    const cur2 = await ghRead(path);
+    const cur2 = await ghReadAuth(path);
     res = await doPut(cur2 && cur2.sha);
     if (res === 'conflict') throw new Error('写入冲突，请重试');
   }
@@ -366,14 +398,15 @@ const rndSalt = () => Math.random().toString(36).slice(2, 10) + Date.now().toStr
 /* ===== 状态 ===== */
 let session = null;
 try { session = JSON.parse(localStorage.getItem(SES_KEY) || 'null'); } catch(e){}
-let usersDoc = null, problemsDoc = null, resultsDoc = null, joinsDoc = null, bootMode = false;
+let usersDoc = null, problemsDoc = null, resultsDoc = null, joinsDoc = null, bootMode = false, loadErr = '';
 
 async function loadAll(){
-  try { usersDoc = await ghRead('data/compiler-users.json'); } catch(e){ usersDoc = null; }
-  try { problemsDoc = await ghRead('data/compiler-problems.json'); } catch(e){ problemsDoc = null; }
+  loadErr = '';
+  try { usersDoc = await ghRead('data/compiler-users.json'); } catch(e){ usersDoc = null; loadErr = e.message; }
+  try { problemsDoc = await ghRead('data/compiler-problems.json'); } catch(e){ problemsDoc = null; if (!loadErr) loadErr = e.message; }
   try { resultsDoc = await ghRead('data/compiler-results.json'); } catch(e){ resultsDoc = null; }
   try { joinsDoc = await ghRead('data/compiler-joins.json'); } catch(e){ joinsDoc = null; }
-  bootMode = !usersDoc || !Array.isArray(usersDoc.json.users) || !usersDoc.json.users.length;
+  bootMode = !loadErr && (!usersDoc || !Array.isArray(usersDoc.json.users) || !usersDoc.json.users.length);
   if (session && !bootMode) {
     const u = usersDoc.json.users.find(x => x.u === session.u);
     if (!u) { session = null; localStorage.removeItem(SES_KEY); }
@@ -385,6 +418,18 @@ const problems = () => (problemsDoc && problemsDoc.json.problems) || [];
 const pending = () => (problemsDoc && problemsDoc.json.pending) || [];
 
 function route(){
+  if (loadErr) {
+    $('gateLogin').style.display = 'flex';
+    $('gateDenied').style.display = 'none';
+    $('dash').style.display = 'none';
+    $('uChip').style.display = session ? '' : 'none';
+    $('logoutBtn').style.display = session ? '' : 'none';
+    $('gTitle').textContent = '读取仓库失败';
+    $('gSub').textContent = loadErr + '。在下面填好 GitHub Token（或到「设置」保存）后点「重新读取」，就能正常登录。';
+    $('gBoot').style.display = 'none';
+    $('gGo').textContent = '重新读取';
+    return;
+  }
   const isAdmin = session && session.role === 'admin';
   $('gateLogin').style.display = (!session || bootMode) ? 'flex' : 'none';
   $('gateDenied').style.display = (session && !bootMode && !isAdmin) ? 'flex' : 'none';
@@ -408,6 +453,17 @@ function route(){
 
 /* ===== 登录 ===== */
 $('gGo').addEventListener('click', async () => {
+  if (loadErr) {
+    const tok = ($('gToken').value || '').trim();
+    if (tok) localStorage.setItem(TOK_KEY, tok);
+    $('gGo').disabled = true;
+    setStatus('gStatus', '', '');
+    await loadAll();
+    $('gGo').disabled = false;
+    route();
+    if (!loadErr) toast('读取成功，可以登录了');
+    return;
+  }
   const u = $('gUser').value.trim(), p = $('gPass').value;
   if (!u || !p) { setStatus('gStatus', 'err', '请输入用户名和密码'); return; }
   $('gGo').disabled = true;
@@ -699,6 +755,7 @@ $('sTest').addEventListener('click', async () => {
     const push = j.permissions && j.permissions.push;
     setStatus('sStatus', push ? 'ok' : 'err', push ? '连接成功，具有写入权限 ✓' : 'Token 有效但没有写入权限，请更换带 repo 权限的 Token');
     if (push) localStorage.setItem(TOK_KEY, tok);
+    await loadAll(); route();
     renderSettings();
   } catch(e){ setStatus('sStatus', 'err', '测试失败：' + e.message); }
 });
