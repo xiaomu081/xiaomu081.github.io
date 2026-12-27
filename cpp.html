@@ -251,8 +251,11 @@
       </label>
     </span>
     <select id="sample" title="载入示例代码"></select>
-    <a class="btn btn-ghost" href="/home/" style="text-decoration:none">← 返回主页</a><a class="btn btn-prob" id="probBtn" href="cpp-problems.html" style="text-decoration:none">📚 题库</a>
+    <a class="btn btn-ghost" href="home/">← 返回主页</a>
+    <a class="btn btn-prob" id="probBtn" href="cpp-problems.html" style="text-decoration:none">📚 题库</a>
+    <a class="btn btn-ghost" href="cpp-train.html" style="text-decoration:none">🏋 训练</a>
     <a class="btn btn-ghost" id="adminLink" style="display:none;text-decoration:none" href="https://xiaomu081.github.io/cpp-admin.html">🛠 管理</a>
+    <button class="btn btn-ghost" id="joinBtn">👥 加入团队</button>
     <button class="btn btn-user" id="userBtn">👤 登录</button>
     <button class="btn btn-run" id="run">
       <span class="spinner" id="spin"></span><span id="runTxt">▶ 编译运行</span>
@@ -684,13 +687,20 @@ function unb64utf8(b64){
   return new TextDecoder('utf-8').decode(bytes);
 }
 async function ghRead(path){
-  const r = await fetch(GH_API + path + '?t=' + Date.now(), {
-    headers: { 'Accept': 'application/vnd.github+json' }, cache: 'no-store'
-  });
-  if (r.status === 404) return null;
-  if (!r.ok) throw new Error('读取 ' + path + ' 失败：HTTP ' + r.status);
-  const j = await r.json();
-  return { sha: j.sha, json: JSON.parse(unb64utf8(j.content)) };
+  try {
+    const r = await fetch(GH_API + path + '?t=' + Date.now(), {
+      headers: { 'Accept': 'application/vnd.github+json' }, cache: 'no-store'
+    });
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    return { sha: j.sha, json: JSON.parse(unb64utf8(j.content)) };
+  } catch(e) {
+    const r2 = await fetch('https://fastly.jsdelivr.net/gh/' + REPO + '@main/' + path + '?t=' + Date.now());
+    if (r2.status === 404) return null;
+    if (!r2.ok) throw new Error('读取 ' + path + ' 失败：HTTP ' + r2.status);
+    return { sha: null, json: await r2.json() };
+  }
 }
 async function ghWrite(path, obj, msg){
   const tok = getToken();
@@ -713,6 +723,7 @@ async function ghWrite(path, obj, msg){
     return 'ok';
   };
   const cur = await ghRead(path);
+  if (cur && cur.sha === null) throw new Error('当前走镜像线路，写入需直连 GitHub，请到站点页面重试');
   let res = await doPut(cur && cur.sha);
   if (res === 'conflict') {
     const cur2 = await ghRead(path);
@@ -1589,6 +1600,115 @@ document.addEventListener('keydown', e => {
   }
 });
 setStatus('就绪', '');
+
+/* ================= 加入团队（只有博主能批准/添加） ================= */
+async function joinHash(salt, pass){
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pass));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function joinSalt(){
+  const a = new Uint8Array(6); crypto.getRandomValues(a);
+  return Array.from(a).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+const JOIN_RE = /^[A-Za-z0-9_\u4e00-\u9fa5-]{2,20}$/;
+function openJoin(){
+  $('joinMask').classList.add('open');
+  $('jStatus').className = 'mstatus'; $('jStatus').textContent = '';
+  const rv = $('joinReqView'), av = $('joinAdminView'), mv = $('joinMemberView'), go = $('jGo');
+  rv.style.display = 'none'; av.style.display = 'none'; mv.style.display = 'none';
+  go.style.display = ''; go.disabled = false;
+  if (isAdmin()) {
+    av.style.display = 'block'; go.textContent = '＋ 加到团队';
+    $('joinSub').textContent = '博主专属：直接给成员开通账号，填完就能登录，不用审核。';
+  } else if (session) {
+    mv.style.display = 'block'; go.style.display = 'none';
+    $('jmName').textContent = session.u;
+    $('jmRole').textContent = session.role === 'admin' ? '博主' : '团队成员';
+    $('joinSub').textContent = '你已经在团队里了。想拉别人进来？只有博主能加成员，把用户名发给博主即可。';
+  } else {
+    rv.style.display = 'block'; go.textContent = '提交入队申请';
+    $('joinSub').textContent = '填资料申请加入小木团队，博主审核通过后，用这个账号登录就能加题、记成绩。';
+  }
+}
+function closeJoin(){ $('joinMask').classList.remove('open'); }
+async function submitJoin(){
+  if (isAdmin()) {
+    const u = $('jaUser').value.trim(), p = $('jaPass').value, role = $('jaRole').value;
+    if (!JOIN_RE.test(u)) { setMStatus('jStatus','err','用户名 2-20 位，中英文/数字/_-'); return; }
+    if (!p || p.length < 4) { setMStatus('jStatus','err','密码至少 4 位'); return; }
+    if (!session.apiToken) { setMStatus('jStatus','err','后端服务暂不可用，请稍后再试'); return; }
+    $('jGo').disabled = true;
+    try {
+      await api('/account', { method: 'POST', body: { op: 'create', u: u, p: p, role: role }, token: session.apiToken });
+      setMStatus('jStatus','ok','已把「' + u + '」加入团队，把用户名和初始密码发给对方即可登录');
+      $('jaUser').value = ''; $('jaPass').value = '';
+    } catch(e){ setMStatus('jStatus','err', e.message); }
+    $('jGo').disabled = false;
+    return;
+  }
+  const u = $('jUser').value.trim(), p = $('jPass').value, p2 = $('jPass2').value, note = $('jNote').value.trim();
+  if (!JOIN_RE.test(u)) { setMStatus('jStatus','err','用户名 2-20 位，中英文/数字/_-'); return; }
+  if (!p || p.length < 4) { setMStatus('jStatus','err','密码至少 4 位'); return; }
+  if (p !== p2) { setMStatus('jStatus','err','两次输入的密码不一致'); return; }
+  $('jGo').disabled = true;
+  setMStatus('jStatus','ok','提交中…');
+  try {
+    const salt = joinSalt();
+    await api('/join', { method: 'POST', body: { u: u, salt: salt, ph: await joinHash(salt, p), note: note } });
+    setMStatus('jStatus','ok','申请已提交 ✅ 博主通过后，就能用「' + u + '」登录了');
+    $('jPass').value = ''; $('jPass2').value = '';
+  } catch(e){
+    setMStatus('jStatus','err', e.message + '（也可直接把用户名发给博主，让博主添加）');
+  }
+  $('jGo').disabled = false;
+}
+function bindJoin(){
+  const b = $('joinBtn'); if (b) b.addEventListener('click', openJoin);
+  $('jCancel').addEventListener('click', closeJoin);
+  $('joinMask').addEventListener('click', e => { if (e.target === $('joinMask')) closeJoin(); });
+  $('jGo').addEventListener('click', submitJoin);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindJoin); else bindJoin();
+
 </script>
+
+<!-- ===== 加入团队弹窗 ===== -->
+<div class="mask" id="joinMask">
+  <div class="modal" style="width:min(460px,94vw)">
+    <h3>👥 一起加入小木团队</h3>
+    <div class="sub" id="joinSub"></div>
+    <div id="joinReqView" style="display:none">
+      <label>用户名（2-20 位）</label>
+      <input type="text" id="jUser" placeholder="登录时用，中英文/数字/_-" autocomplete="username">
+      <label>密码（至少 4 位）</label>
+      <input type="password" id="jPass" autocomplete="new-password">
+      <label>确认密码</label>
+      <input type="password" id="jPass2" autocomplete="new-password">
+      <label>想对博主说（选填）</label>
+      <input type="text" id="jNote" placeholder="例如：我在备考 GESP 一级，想一起刷题">
+      <div class="hint" style="font-size:11px;color:#44546a;margin-top:8px;line-height:1.6">提交后由博主审核，只有博主能批准入队。</div>
+    </div>
+    <div id="joinAdminView" style="display:none">
+      <label>用户名（2-20 位）</label>
+      <input type="text" id="jaUser" placeholder="新成员登录名">
+      <label>初始密码（至少 4 位）</label>
+      <input type="text" id="jaPass" placeholder="告诉对方即可">
+      <label>角色</label>
+      <select id="jaRole"><option value="user">普通成员（可加题、记录成绩）</option><option value="admin">博主（可管理题库与成员）</option></select>
+      <div class="hint" style="font-size:11px;color:#44546a;margin-top:8px;line-height:1.6">博主添加的成员立即生效，无需审核。</div>
+    </div>
+    <div id="joinMemberView" style="display:none">
+      <div class="urow" style="border:1px solid var(--line);border-radius:10px;display:flex;align-items:center;gap:10px;padding:8px 12px">
+        <span>✅</span><b id="jmName"></b><span id="jmRole" style="font-size:11px;color:#7f8ea3"></span>
+      </div>
+    </div>
+    <div class="mstatus" id="jStatus"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap">
+      <button class="btn btn-ghost" id="jCancel">关闭</button>
+      <button class="btn btn-run" id="jGo" style="padding:8px 20px">提交申请</button>
+    </div>
+  </div>
+</div>
+
 </body>
 </html>
