@@ -1,6 +1,352 @@
 {
-  "updated": "2026-12-27T04:04:30Z",
+  "updated": "2026-12-27T04:28:56.000Z",
   "problems": [
+    {
+      "title": "交朋友",
+      "desc": "Alice 班上共有 4 个小朋友，身高分别为 H1~H4，其中 Alice 的身高为 H1。\nAlice 想和身高最接近她的人交朋友；如果有多个人符合条件，则和其中较矮的那一人做朋友。\n输入共 4 行，第 i 行一个整数 Hi。输出 1 行一个整数，表示 Alice 想交的朋友的身高。",
+      "note": "1s / 512MB · GESP 2026年3月 C++ 一级",
+      "stdin": "150\n165\n135\n133",
+      "expected": "135",
+      "tags": [
+        "simulation",
+        "enum"
+      ],
+      "level": 1,
+      "source": "GESP 一级",
+      "id": "g1a2b5c242234ef7",
+      "created": 1798345736739,
+      "author": "xiaomu"
+    },
+    {
+      "title": "数字替换",
+      "desc": "Alice 不喜欢数字 4，但觉得数字 8 寓意好，她想把数中的 4 全都替换成 8；若数中不含 4 则无需修改。\n输入一行一个整数 A（0 ≤ A ≤ 1e8）。输出替换后的整数 B。",
+      "note": "1s / 512MB · GESP 2026年3月 C++ 一级",
+      "stdin": "8459045",
+      "expected": "8859085",
+      "tags": [
+        "string",
+        "simulation"
+      ],
+      "level": 1,
+      "source": "GESP 一级",
+      "id": "g1a2b5c242248274",
+      "created": 1798345736740,
+      "author": "xiaomu"
+    },
+    {
+      "title": "立方数判断",
+      "desc": "小杨有一个正整数 n，他想知道 n 是否是一个立方数。\n一个正整数 n 是立方数当且仅当存在正整数 x 满足 x*x*x = n。\n输入一行一个正整数 n（1 ≤ n ≤ 1000）。是立方数输出 Yes，否则输出 No。",
+      "note": "1s / 512MB · GESP C++ 一级",
+      "stdin": "8",
+      "expected": "Yes",
+      "tags": [
+        "math",
+        "enum"
+      ],
+      "level": 1,
+      "source": "GESP 一级",
+      "id": "g1a2b5c24225ce8e",
+      "created": 1798345736741,
+      "author": "xiaomu"
+    },
+    {
+      "title": "美丽数字",
+      "desc": "小杨有 n 个正整数，他认为一个正整数是美丽数字当且仅当它是 9 的倍数但不是 8 的倍数。\n请计算 n 个正整数中美丽数字的数量。\n第一行一个正整数 n；第二行 n 个正整数 ai（1 ≤ n, ai ≤ 1e5）。输出一个整数表示数量。",
+      "note": "1s / 512MB · GESP C++ 一级",
+      "stdin": "3\n1 9 72",
+      "expected": "1",
+      "tags": [
+        "math",
+        "enum"
+      ],
+      "level": 1,
+      "source": "GESP 一级",
+      "id": "g1a2b5c24226d7f6",
+      "created": 1798345736742,
+      "author": "xiaomu"
+    },
+    {
+      "title": "再次同天值日",
+      "desc": "小杨和小红是值日生。小杨每 n 天值日一次，小红每 m 天值日一次。今天他们两个一起值日，请问至少多少天后他们会再次同一天值日？\n输入两行，分别为正整数 n 和 m（1 ≤ n, m ≤ 100）。输出一个整数表示天数。",
+      "note": "1s / 512MB · GESP C++ 一级",
+      "stdin": "4\n6",
+      "expected": "12",
+      "tags": [
+        "math"
+      ],
+      "level": 1,
+      "source": "GESP 一级",
+      "id": "g1a2b5c24227bdea",
+      "created": 1798345736743,
+      "author": "xiaomu"
+    },
+    {
+      "title": "手机电量显示",
+      "desc": "手机电量百分比为 P：\n· P ≤ 10：显示大写字母 R（快充电）；\n· 10 < P ≤ 20：显示大写字母 L（电量有点 Low）；\n· P > 20：直接显示数字 P。\n第一行一个正整数 T 表示组数；接下来 T 行每行一个正整数 P。每组输出一行显示内容。",
+      "note": "1s / 512MB · GESP 2025年12月 一级",
+      "stdin": "5\n10\n1\n20\n99\n19",
+      "expected": "R\nR\nL\n99\nL",
+      "tags": [
+        "simulation"
+      ],
+      "level": 1,
+      "source": "GESP 一级",
+      "id": "g1a2b5c242285109",
+      "created": 1798345736744,
+      "author": "xiaomu"
+    },
+    {
+      "title": "单位换算",
+      "desc": "给定若干条换算请求，把数值从一种单位换算成另一种单位。支持单位：km、m、mm、kg、g、mg，其中 1km=1000m、1m=1000mm、1kg=1000g、1g=1000mg。\n第一行一个正整数 T；接下来 T 行每行形如「x s1 =? s2」。\n每行输出「x s1 = y s2」，y 为换算结果（整数）。",
+      "note": "1s / 512MB · GESP C++ 二级",
+      "stdin": "2\n1 km =? mm\n1 m =? mm",
+      "expected": "1 km = 1000000 mm\n1 m = 1000 mm",
+      "tags": [
+        "string",
+        "simulation"
+      ],
+      "level": 2,
+      "source": "GESP 二级",
+      "id": "g1a2b5c242299387",
+      "created": 1798345736745,
+      "author": "xiaomu"
+    },
+    {
+      "title": "凯撒密码",
+      "desc": "凯撒密码把明文所有字母按固定偏移量替换成密文（循环偏移，如偏移 3 时 A→D、X→A）。\n现给你一组已破解的明文与密文（可推出偏移量），以及另一条相同偏移量的密文，请破解它。\n输入共三行：已破解明文、已破解密文、待破解密文（均只含大写字母，长度 ≤ 1000）。输出一行待破解密文对应的明文。",
+      "note": "1s / 512MB · GESP 2026年3月 C++ 三级",
+      "stdin": "ABCDEFGVWXYZ\nDEFGHIJYZABC\nWKHTXLFNEURZQIRAMXPSVRYHUWKHODCBGRJ",
+      "expected": "THEQUICKBROWNFOXJUMPSOVERTHELAZYDOG",
+      "tags": [
+        "string",
+        "math"
+      ],
+      "level": 3,
+      "source": "GESP 三级",
+      "id": "g1a2b5c2422a6b26",
+      "created": 1798345736746,
+      "author": "xiaomu"
+    },
+    {
+      "title": "小杨的智慧购物",
+      "desc": "老师请小杨购买 M 种不同的文具。商店共有 N 件文具，每件有种类编号（1~M）和价格。\n对于每种文具只买最便宜的一件（同种多件并列最便宜也只买一件）。计算买齐 M 种文具的总花费。\n第一行两个正整数 M, N；接下来 N 行每行 Ki Pi（1 ≤ M ≤ N ≤ 1e5，1 ≤ Pi ≤ 1000），保证每种至少一件。输出总价。",
+      "note": "1s / 512MB · GESP 2025年12月 C++ 三级",
+      "stdin": "2 5\n1 1\n1 2\n1 1\n2 3\n2 10",
+      "expected": "4",
+      "tags": [
+        "simulation",
+        "sort"
+      ],
+      "level": 3,
+      "source": "GESP 三级",
+      "id": "g1a2b5c2422b89f1",
+      "created": 1798345736747,
+      "author": "xiaomu"
+    },
+    {
+      "title": "回文拼接",
+      "desc": "给定 n 个字符串，判断每个字符串是否由两个长度至少为 2 的回文串前后拼接而成。\n第一行一个正整数 n（1 ≤ n ≤ 10）；接下来 n 行每行一个字符串（长度 ≤ 100）。每个字符串输出一行 Yes 或 No。",
+      "note": "1s / 512MB · GESP 2024年9月 C++ 三级",
+      "stdin": "4\nabcd\naabbb\naaac\nabcdd",
+      "expected": "No\nYes\nNo\nNo",
+      "tags": [
+        "string",
+        "enum"
+      ],
+      "level": 3,
+      "source": "GESP 三级",
+      "id": "g1a2b5c2422cdaac",
+      "created": 1798345736748,
+      "author": "xiaomu"
+    },
+    {
+      "title": "数字反转",
+      "desc": "给定一个整数，请将该数各个位上数字反转得到一个新数。新数也应满足整数的常见形式，即除非给定的原数为零，否则反转后得到的新数的最高位数字不应为零；负数反转后仍为负数。\n输入一行一个整数 N（-1e9 ≤ N ≤ 1e9）。输出反转后的整数。",
+      "note": "1s / 128MB · 洛谷 P1307",
+      "stdin": "123",
+      "expected": "321",
+      "tags": [
+        "math",
+        "simulation"
+      ],
+      "level": 1,
+      "source": "洛谷 P1307",
+      "id": "g1a2b5c2422d8bc5",
+      "created": 1798345736749,
+      "author": "xiaomu"
+    },
+    {
+      "title": "计数数字",
+      "desc": "试计算在区间 1 到 n 的所有整数中，数字 x（0 ≤ x ≤ 9）共出现了多少次？例如 n=11、x=1 时，1、10、11 中共出现 4 次。\n输入一行两个整数 n, x（1 ≤ n ≤ 1e6）。输出出现次数。",
+      "note": "1s / 128MB · 洛谷 P1980",
+      "stdin": "11 1",
+      "expected": "4",
+      "tags": [
+        "enum",
+        "math"
+      ],
+      "level": 2,
+      "source": "洛谷 P1980",
+      "id": "g1a2b5c2422efd9c",
+      "created": 1798345736750,
+      "author": "xiaomu"
+    },
+    {
+      "title": "金币",
+      "desc": "国王将金币作为工资发放给忠诚的骑士：第一天收到 1 枚金币；之后两天（第 2、3 天）每天收到 2 枚；之后三天（第 4、5、6 天）每天收到 3 枚……以此类推，连续 k 天每天收到 k 枚后，接下来连续 k+1 天每天收到 k+1 枚。\n计算前 K 天骑士一共获得多少金币。输入一行一个正整数 K（1 ≤ K ≤ 1e4）。输出金币总数。",
+      "note": "1s / 128MB · 洛谷 P2669",
+      "stdin": "6",
+      "expected": "14",
+      "tags": [
+        "math",
+        "simulation"
+      ],
+      "level": 2,
+      "source": "洛谷 P2669",
+      "id": "g1a2b5c2422f1da4",
+      "created": 1798345736751,
+      "author": "xiaomu"
+    },
+    {
+      "title": "小数反转",
+      "desc": "输入一个带一位小数的正数（形如 abc.d），把它的所有数字字符（含小数点）整体反转后输出。例如 123.4 反转后为 4.321。\n输入一行一个字符串。输出反转后的字符串。",
+      "note": "1s / 128MB · 洛谷 P5705",
+      "stdin": "123.4",
+      "expected": "4.321",
+      "tags": [
+        "string"
+      ],
+      "level": 1,
+      "source": "洛谷 P5705",
+      "id": "g1a2b5c24230cc02",
+      "created": 1798345736752,
+      "author": "xiaomu"
+    },
+    {
+      "title": "三角形面积",
+      "desc": "输入三角形三条边长 a, b, c（保证能构成三角形），用海伦公式求面积：p=(a+b+c)/2，S=sqrt(p(p-a)(p-b)(p-c))。\n输入一行三个正数。输出面积，保留 1 位小数。",
+      "note": "1s / 128MB · 洛谷 P5708",
+      "stdin": "3 4 5",
+      "expected": "6.0",
+      "tags": [
+        "math"
+      ],
+      "level": 1,
+      "source": "洛谷 P5708",
+      "id": "g1a2b5c242317aba",
+      "created": 1798345736753,
+      "author": "xiaomu"
+    },
+    {
+      "title": "月份天数",
+      "desc": "输入年份 y 和月份 m，输出该年该月的天数。闰年规则：能被 4 整除但不能被 100 整除，或能被 400 整除。\n输入一行两个整数 y, m（1583 ≤ y ≤ 2020，1 ≤ m ≤ 12）。输出天数。",
+      "note": "1s / 128MB · 洛谷 P5716",
+      "stdin": "2000 2",
+      "expected": "29",
+      "tags": [
+        "math",
+        "simulation"
+      ],
+      "level": 1,
+      "source": "洛谷 P5716",
+      "id": "g1a2b5c2423252a7",
+      "created": 1798345736754,
+      "author": "xiaomu"
+    },
+    {
+      "title": "冰雹猜想",
+      "desc": "冰雹猜想（角谷猜想）：任给正整数 n，若为偶数则除以 2，若为奇数则乘 3 加 1，反复操作最终必得到 1。\n输入一行一个正整数 n（1 ≤ n ≤ 100）。把从 n 到 1 的整个序列（含 n 和 1）倒序输出，空格分隔。",
+      "note": "1s / 128MB · 洛谷 P5727",
+      "stdin": "5",
+      "expected": "1 2 4 8 16 5",
+      "tags": [
+        "math",
+        "simulation"
+      ],
+      "level": 2,
+      "source": "洛谷 P5727",
+      "id": "g1a2b5c24233f963",
+      "created": 1798345736755,
+      "author": "xiaomu"
+    },
+    {
+      "title": "最大子段和",
+      "desc": "给出一个长度为 n 的序列 a，选出其中连续且非空的一段，使得这一段和最大。输出最大和。\n第一行一个正整数 n（1 ≤ n ≤ 2e5）；第二行 n 个整数 ai（-1e4 ≤ ai ≤ 1e4）。",
+      "note": "1s / 128MB · 洛谷 P1115",
+      "stdin": "7\n2 -4 3 -1 2 -4 3",
+      "expected": "4",
+      "tags": [
+        "dp"
+      ],
+      "level": 3,
+      "source": "洛谷 P1115",
+      "id": "g1a2b5c242345212",
+      "created": 1798345736756,
+      "author": "xiaomu"
+    },
+    {
+      "title": "采药",
+      "desc": "在总时间 T 内采若干株草药，每株草药有采摘时间和价值，每株最多采一次。求能采到的最大价值总和（0/1 背包）。\n第一行两个整数 T, M（1 ≤ T ≤ 1000，1 ≤ M ≤ 100）；接下来 M 行每行两个整数：采摘时间、价值（1 ≤ 时间 ≤ 100，1 ≤ 价值 ≤ 10000）。输出最大价值。",
+      "note": "1s / 128MB · 洛谷 P1048",
+      "stdin": "70 3\n71 100\n69 1\n1 2",
+      "expected": "3",
+      "tags": [
+        "dp",
+        "greedy"
+      ],
+      "level": 3,
+      "source": "洛谷 P1048",
+      "id": "g1a2b5c24235b704",
+      "created": 1798345736757,
+      "author": "xiaomu"
+    },
+    {
+      "title": "过河卒",
+      "desc": "棋盘上 A 点 (0,0) 有一个卒，需要走到目标 B 点 (n,m)。卒每次只能向下或向右走一步。棋盘上 C 点 (hx,hy) 有一对方的马，马所在点及其跳跃一步可达的 8 个点称为控制点，卒不能经过控制点。\n输入一行四个整数 n, m, hx, hy（1 ≤ n, m ≤ 20，马不在 A/B 点）。输出从 A 到 B 的路径条数。",
+      "note": "1s / 128MB · 洛谷 P1002",
+      "stdin": "6 6 3 3",
+      "expected": "6",
+      "tags": [
+        "dp"
+      ],
+      "level": 3,
+      "source": "洛谷 P1002",
+      "id": "g1a2b5c242366e9e",
+      "created": 1798345736758,
+      "author": "xiaomu"
+    },
+    {
+      "title": "三连击",
+      "desc": "将 1~9 共 9 个数分成三组，组成三个三位数，且使这三个三位数构成 1:2:3 的比例。试求出所有满足条件的三个三位数（按第一个数升序）。\n本题无输入。每行输出三个三位数，空格分隔。",
+      "note": "1s / 128MB · 洛谷 P1008",
+      "stdin": "",
+      "expected": "192 384 576\n219 438 657\n273 546 819\n327 654 981",
+      "tags": [
+        "enum",
+        "math"
+      ],
+      "level": 2,
+      "source": "洛谷 P1008",
+      "id": "g1a2b5c24237da71",
+      "created": 1798345736759,
+      "author": "xiaomu"
+    },
+    {
+      "title": "快速幂",
+      "desc": "给你三个整数 a, b, p，求 a^b mod p 的值。注意 b 可能很大，不能直接连乘。\n输入一行三个整数 a, b, p（0 ≤ a, b ≤ 2^31-1，1 ≤ p ≤ 2^31-1）。输出格式为「a^b mod p=结果」。",
+      "note": "1s / 128MB · 洛谷 P1226",
+      "stdin": "2 10 9",
+      "expected": "2^10 mod 9=7",
+      "tags": [
+        "math",
+        "recursion"
+      ],
+      "level": 2,
+      "source": "洛谷 P1226",
+      "id": "g1a2b5c242385784",
+      "created": 1798345736760,
+      "author": "xiaomu"
+    },
     {
       "title": "A+B Problem",
       "desc": "【题目描述】输入两个整数 a, b，输出它们的和。\n【输入格式】一行，两个以空格分隔的整数 a, b。\n【输出格式】一个整数，表示 a+b。\n【数据范围】-10^9 ≤ a, b ≤ 10^9。注意有负数；C/C++ 请用 long long 或 int 范围判断，main 函数返回 0。",
@@ -10,7 +356,13 @@
       "author": "xiaomu",
       "created": 1798344269898,
       "verified": true,
-      "id": "c1a2b5abe477a0ae"
+      "id": "c1a2b5abe477a0ae",
+      "tags": [
+        "math",
+        "simulation"
+      ],
+      "level": 1,
+      "source": "基础"
     },
     {
       "title": "陶陶摘苹果",
@@ -21,7 +373,13 @@
       "author": "xiaomu",
       "created": 1798344269898,
       "verified": true,
-      "id": "c1a2b5abe477901a"
+      "id": "c1a2b5abe477901a",
+      "tags": [
+        "simulation",
+        "enum"
+      ],
+      "level": 1,
+      "source": "洛谷 P1046"
     },
     {
       "title": "级数求和",
@@ -32,7 +390,13 @@
       "author": "xiaomu",
       "created": 1798344269898,
       "verified": true,
-      "id": "c1a2b5abe477ec29"
+      "id": "c1a2b5abe477ec29",
+      "tags": [
+        "math",
+        "simulation"
+      ],
+      "level": 2,
+      "source": "洛谷 P1035"
     },
     {
       "title": "校门外的树",
@@ -43,7 +407,12 @@
       "author": "xiaomu",
       "created": 1798344269898,
       "verified": true,
-      "id": "c1a2b5abe4772e04"
+      "id": "c1a2b5abe4772e04",
+      "tags": [
+        "simulation"
+      ],
+      "level": 2,
+      "source": "洛谷 P1047"
     },
     {
       "title": "明明的随机数",
@@ -54,7 +423,13 @@
       "author": "xiaomu",
       "created": 1798344269898,
       "verified": true,
-      "id": "c1a2b5abe47726de"
+      "id": "c1a2b5abe47726de",
+      "tags": [
+        "sort",
+        "simulation"
+      ],
+      "level": 2,
+      "source": "洛谷 P1059"
     },
     {
       "title": "选数",
@@ -65,7 +440,14 @@
       "author": "xiaomu",
       "created": 1798344269898,
       "verified": true,
-      "id": "c1a2b5abe47745a6"
+      "id": "c1a2b5abe47745a6",
+      "tags": [
+        "enum",
+        "math",
+        "recursion"
+      ],
+      "level": 3,
+      "source": "洛谷 P1036"
     },
     {
       "title": "判断闰年",
@@ -76,7 +458,13 @@
       "author": "xiaomu",
       "created": 1798344269898,
       "verified": true,
-      "id": "c1a2b5abe477c2d0"
+      "id": "c1a2b5abe477c2d0",
+      "tags": [
+        "math",
+        "simulation"
+      ],
+      "level": 1,
+      "source": "基础"
     },
     {
       "title": "水仙花数",
@@ -87,7 +475,13 @@
       "author": "xiaomu",
       "created": 1798344269898,
       "verified": true,
-      "id": "c1a2b5abe477887a"
+      "id": "c1a2b5abe477887a",
+      "tags": [
+        "enum",
+        "math"
+      ],
+      "level": 2,
+      "source": "基础"
     },
     {
       "title": "最大公约数与最小公倍数",
@@ -98,7 +492,12 @@
       "author": "xiaomu",
       "created": 1798344269898,
       "verified": true,
-      "id": "c1a2b5abe4770698"
+      "id": "c1a2b5abe4770698",
+      "tags": [
+        "math"
+      ],
+      "level": 2,
+      "source": "基础"
     },
     {
       "title": "统计单词出现次数",
@@ -109,7 +508,13 @@
       "author": "xiaomu",
       "created": 1798344269898,
       "verified": true,
-      "id": "c1a2b5abe477bcc2"
+      "id": "c1a2b5abe477bcc2",
+      "tags": [
+        "string",
+        "simulation"
+      ],
+      "level": 2,
+      "source": "基础"
     },
     {
       "id": "cmy5a2vwdrtc2",
@@ -119,7 +524,13 @@
       "desc": "\n描述\n\n病人登记看病，编写一个程序，将登记的病人按照以下原则排出看病的先后顺序：\n1.老年人（年龄 >= 60岁）比非老年人优先看病。\n2.老年人按年龄从大到小的顺序看病，年龄相同的按登记的先后顺序排序。3.非老年人按登记的先后顺序看病。\n\n输入描述\n\n第1行，输入一个小于100的正整数，表示病人的个数；\n后面按照病人登记的先后顺序，每行输入一个病人的信息，包括：一个长度小于10的字符串表示病人的ID（每个病人的ID各不相同且只含数字和字母），一个整数表示病人的年龄，中间用单个空格隔开。\n\n输出描述\n\n按排好的看病顺序输出病人的ID，每行一个。",
       "stdin": "5\n021075 40\n004003 15\n010158 67\n021033 75\n102012 30\n\n",
       "expected": "021033\n010158\n021075\n004003\n102012\n\n",
-      "note": "时间限制：C/C++ 1000MS，其他语言 2000MS 内存限制：C/C++ 256MB，其他语言 512MB 难度：中等"
+      "note": "时间限制：C/C++ 1000MS，其他语言 2000MS 内存限制：C/C++ 256MB，其他语言 512MB 难度：中等",
+      "tags": [
+        "sort",
+        "simulation"
+      ],
+      "level": 2,
+      "source": "基础"
     }
   ]
 }
