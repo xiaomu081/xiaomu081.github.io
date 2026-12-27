@@ -241,6 +241,7 @@
     </span>
     <select id="sample" title="载入示例代码"></select>
     <a class="btn btn-ghost" href="/home/" style="text-decoration:none">← 返回主页</a><button class="btn btn-prob" id="probBtn">📚 题目</button>
+    <a class="btn btn-ghost" id="adminLink" style="display:none;text-decoration:none" href="https://xiaomu081.github.io/cpp-admin.html">🛠 管理</a>
     <button class="btn btn-user" id="userBtn">👤 登录</button>
     <button class="btn btn-run" id="run">
       <span class="spinner" id="spin"></span><span id="runTxt">▶ 编译运行</span>
@@ -750,6 +751,7 @@ function updateUserBtn(){
     b.textContent = '👤 登录';
     b.classList.remove('on');
   }
+  $('adminLink').style.display = isAdmin() ? '' : 'none';
 }
 function setMStatus(id, type, msg){
   const el = $(id);
