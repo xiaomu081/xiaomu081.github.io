@@ -212,6 +212,17 @@
     .ctrls{margin-left:0}
     .modal .row2{grid-template-columns:1fr}
   }
+  /* 做对庆祝 */
+  .cel{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(5,9,13,.78);overflow:hidden}
+  .cel.open{display:flex}
+  .celcard{position:relative;z-index:2;text-align:center;background:linear-gradient(160deg,#12241c,#0e1a15);border:1px solid var(--acc);border-radius:18px;padding:30px 42px;box-shadow:0 0 60px rgba(53,196,143,.35);animation:celpop .45s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes celpop{from{transform:scale(.6);opacity:0}}
+  .celcard .big{font-size:48px;line-height:1}
+  .celcard h2{font-size:24px;color:var(--acc);margin:10px 0 6px;letter-spacing:1px}
+  .celcard .t{font-size:14px;color:#c9d4df}
+  .celcard .s{font-size:12px;color:var(--dim);margin-top:8px}
+  .confetti{position:absolute;top:-16px;width:9px;height:15px;z-index:1;animation:celfall linear forwards}
+  @keyframes celfall{to{transform:translateY(108vh) rotate(760deg)}}
 </style>
 </head>
 <body>
@@ -240,7 +251,7 @@
       </label>
     </span>
     <select id="sample" title="载入示例代码"></select>
-    <a class="btn btn-ghost" href="/home/" style="text-decoration:none">← 返回主页</a><button class="btn btn-prob" id="probBtn">📚 题目</button>
+    <a class="btn btn-ghost" href="/home/" style="text-decoration:none">← 返回主页</a><a class="btn btn-prob" id="probBtn" href="cpp-problems.html" style="text-decoration:none">📚 题库</a>
     <a class="btn btn-ghost" id="adminLink" style="display:none;text-decoration:none" href="https://xiaomu081.github.io/cpp-admin.html">🛠 管理</a>
     <button class="btn btn-user" id="userBtn">👤 登录</button>
     <button class="btn btn-run" id="run">
@@ -1095,11 +1106,7 @@ function updateChip(){
   else { chip.style.display = 'none'; state.activeProblem = null; }
 }
 $('probChipX').addEventListener('click', () => { state.activeProblem = null; save(); updateChip(); renderDrawer(); });
-$('probBtn').addEventListener('click', () => {
-  const d = $('drawer');
-  d.classList.toggle('open');
-  if (d.classList.contains('open')) { detailId = null; renderDrawer(); }
-});
+/* 题目入口已改为独立题库页 cpp-problems.html */
 $('closeDrawer').addEventListener('click', () => $('drawer').classList.remove('open'));
 $('refreshCloud').addEventListener('click', () => { loadCloud(); setStatus('正在刷新共享题库…', 'busy'); });
 
@@ -1389,6 +1396,34 @@ function setStatus(text, cls){
 }
 
 /* ================= 判题 ================= */
+let celTimer = null;
+function celebrate(title, attempts){
+  let cel = $('cel');
+  if (!cel) {
+    cel = document.createElement('div');
+    cel.id = 'cel'; cel.className = 'cel';
+    cel.innerHTML = '<div class="celcard"><div class="big">🎉</div><h2>回答正确！</h2><div class="t" id="celTitle"></div><div class="s" id="celSub"></div></div>';
+    document.body.appendChild(cel);
+    cel.addEventListener('click', () => { clearTimeout(celTimer); cel.classList.remove('open'); });
+  }
+  $('celTitle').textContent = '「' + title + '」判题通过';
+  $('celSub').textContent = '第 ' + attempts + ' 次作答 · 继续下一题 →';
+  cel.querySelectorAll('.confetti').forEach(x => x.remove());
+  const colors = ['#35c48f','#58a6ff','#e3b341','#f85149','#bc8cff','#39c5cf'];
+  for (let i = 0; i < 70; i++) {
+    const s = document.createElement('span');
+    s.className = 'confetti';
+    s.style.left = Math.random() * 100 + 'vw';
+    s.style.background = colors[i % colors.length];
+    s.style.animationDuration = (1.6 + Math.random() * 1.6) + 's';
+    s.style.animationDelay = (Math.random() * .7) + 's';
+    if (i % 3 === 0) s.style.borderRadius = '50%';
+    cel.appendChild(s);
+  }
+  cel.classList.add('open');
+  clearTimeout(celTimer);
+  celTimer = setTimeout(() => cel.classList.remove('open'), 3000);
+}
 function normOut(s){
   return String(s).replace(/\r\n/g, '\n').split('\n')
     .map(l => l.replace(/\s+$/, '')).join('\n').replace(/\n+$/, '');
@@ -1526,6 +1561,7 @@ async function run(){
   if (prob && prob.expected) {
     const pass = judge(prob.expected, result.stdout);
     recordResult(prob.id, pass);
+    if (pass) celebrate(prob.title, (getRes()[prob.id] || {}).attempts || 1);
     banner = pass
       ? '<div class="judge ok">✓ 判题通过 · 「' + esc(prob.title) + '」输出与期望一致</div>'
       : '<div class="judge bad">✗ 答案不一致 · 「' + esc(prob.title) + '」<span class="exp">期望输出：\n' + esc(prob.expected) + '</span></div>';
