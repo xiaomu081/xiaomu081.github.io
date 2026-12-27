@@ -173,6 +173,7 @@
     <nav class="side">
       <div class="nv on" data-p="acct">👥 账号管理</div>
       <div class="nv" data-p="prob">📚 共享题库</div>
+      <div class="nv" data-p="rev">✅ 题目审核 <span id="revBadge" style="font-size:10px;color:var(--warn)"></span></div>
       <div class="nv" data-p="set">⚙ 设置</div>
       <div class="foot">数据保存在 GitHub 仓库<br>data/compiler-*.json<br>修改约 1 分钟内生效</div>
     </nav>
@@ -215,6 +216,14 @@
         <div id="pList"></div>
       </section>
 
+      <!-- 审核 -->
+      <section id="p-rev" style="display:none">
+        <h1>题目审核</h1>
+        <div class="desc">用户提交的题目在这里审核：「通过」后进入共享题库，所有人可见可做；「驳回」后作者可见驳回状态。</div>
+        <div class="toolbar"><span class="cnt" id="revCnt"></span></div>
+        <div id="revList"></div>
+      </section>
+
       <!-- 设置 -->
       <section id="p-set" style="display:none">
         <h1>设置</h1>
@@ -232,6 +241,10 @@
         <div class="panel">
           <h3>数据概览</h3>
           <div class="kv" id="sInfo"></div>
+        </div>
+        <div class="panel">
+          <h3>判题统计（全部用户）</h3>
+          <div id="sStats"></div>
         </div>
       </section>
     </div>
@@ -351,11 +364,12 @@ const rndSalt = () => Math.random().toString(36).slice(2, 10) + Date.now().toStr
 /* ===== 状态 ===== */
 let session = null;
 try { session = JSON.parse(localStorage.getItem(SES_KEY) || 'null'); } catch(e){}
-let usersDoc = null, problemsDoc = null, bootMode = false;
+let usersDoc = null, problemsDoc = null, resultsDoc = null, bootMode = false;
 
 async function loadAll(){
   try { usersDoc = await ghRead('data/compiler-users.json'); } catch(e){ usersDoc = null; }
   try { problemsDoc = await ghRead('data/compiler-problems.json'); } catch(e){ problemsDoc = null; }
+  try { resultsDoc = await ghRead('data/compiler-results.json'); } catch(e){ resultsDoc = null; }
   bootMode = !usersDoc || !Array.isArray(usersDoc.json.users) || !usersDoc.json.users.length;
   if (session && !bootMode) {
     const u = usersDoc.json.users.find(x => x.u === session.u);
@@ -365,6 +379,7 @@ async function loadAll(){
 }
 const users = () => (usersDoc && usersDoc.json.users) || [];
 const problems = () => (problemsDoc && problemsDoc.json.problems) || [];
+const pending = () => (problemsDoc && problemsDoc.json.pending) || [];
 
 function route(){
   const isAdmin = session && session.role === 'admin';
@@ -385,7 +400,7 @@ function route(){
     $('gBoot').style.display = 'none';
     $('gGo').textContent = '登录';
   }
-  if (isAdmin) { renderAccounts(); renderProblems(); renderSettings(); }
+  if (isAdmin) { renderAccounts(); renderProblems(); renderReview(); renderSettings(); }
 }
 
 /* ===== 登录 ===== */
@@ -429,7 +444,7 @@ $('dLogout').addEventListener('click', doLogout);
 document.querySelectorAll('nav.side .nv').forEach(n => n.addEventListener('click', () => {
   document.querySelectorAll('nav.side .nv').forEach(x => x.classList.remove('on'));
   n.classList.add('on');
-  ['acct','prob','set'].forEach(k => $('p-' + k).style.display = k === n.dataset.p ? '' : 'none');
+  ['acct','prob','rev','set'].forEach(k => $('p-' + k).style.display = k === n.dataset.p ? '' : 'none');
 }));
 
 /* ===== 账号管理 ===== */
@@ -584,6 +599,54 @@ $('pExport').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 });
 
+/* ===== 题目审核 ===== */
+function renderReview(){
+  const pend = pending().filter(x => x.status === 'pending');
+  const rej = pending().filter(x => x.status === 'rejected');
+  $('revBadge').textContent = pend.length ? '(' + pend.length + ')' : '';
+  $('revCnt').textContent = '待审核 ' + pend.length + ' · 已驳回 ' + rej.length;
+  const card = (x, isPend) =>
+    '<div class="pcard">' +
+      '<div class="t">' + esc(x.title) + (x.expected ? '<span class="tag">可判题</span>' : '<span class="tag no">无期望输出</span>') + '</div>' +
+      '<div class="b" style="margin-top:6px"><span>提交者：' + esc(x.author || '—') + '</span><span>' + fmtDate(x.created) + '</span></div>' +
+      (x.desc ? '<div class="m" style="margin-top:8px;-webkit-line-clamp:4">' + esc(x.desc) + '</div>' : '') +
+      (x.stdin ? '<div class="m" style="margin-top:6px;font-family:var(--mono)">样例输入：' + esc(x.stdin) + '</div>' : '') +
+      (x.expected ? '<div class="m" style="font-family:var(--mono)">期望输出：' + esc(x.expected) + '</div>' : '') +
+      (isPend ? '<div class="b"><span class="sp"><button class="btn btn-acc" style="padding:5px 14px;font-size:12px" data-ok="' + esc(x.id) + '">✓ 通过</button><button class="btn-mini danger" data-no="' + esc(x.id) + '">✗ 驳回</button></span></div>' : '') +
+    '</div>';
+  $('revList').innerHTML =
+    (pend.length ? pend.map(x => card(x, true)).join('') : '<div class="empty">没有待审核的题目。</div>') +
+    (rej.length ? '<div class="desc" style="margin:18px 0 10px">已驳回（作者可见状态）</div>' + rej.map(x => card(x, false)).join('') : '');
+  $('revList').querySelectorAll('button[data-ok]').forEach(b => b.addEventListener('click', () => reviewAction(b.dataset.ok, 'approve')));
+  $('revList').querySelectorAll('button[data-no]').forEach(b => b.addEventListener('click', () => reviewAction(b.dataset.no, 'reject')));
+}
+async function reviewAction(id, action){
+  const x = pending().find(v => v.id === id);
+  if (!x) return;
+  if (action === 'reject' && !confirm('驳回「' + x.title + '」？作者会看到已驳回状态。')) return;
+  try {
+    const doc = await ghRead('data/compiler-problems.json');
+    const j = doc.json;
+    j.pending = j.pending || []; j.problems = j.problems || [];
+    const i = j.pending.findIndex(v => v.id === id);
+    if (i < 0) throw new Error('题目不存在');
+    const item = j.pending[i];
+    if (action === 'approve') {
+      j.pending.splice(i, 1);
+      const copy = Object.assign({}, item);
+      delete copy.status;
+      copy.id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      copy.approvedAt = Date.now(); copy.approvedBy = session.u;
+      j.problems.unshift(copy);
+    } else {
+      item.status = 'rejected'; item.rejectedAt = Date.now(); item.rejectedBy = session.u;
+    }
+    await ghWrite('data/compiler-problems.json', { updated: new Date().toISOString(), problems: j.problems, pending: j.pending }, 'compiler: ' + (action === 'approve' ? '通过' : '驳回') + '题目 ' + item.title);
+    await loadAll(); renderReview(); renderProblems(); renderSettings();
+    toast(action === 'approve' ? '已通过「' + item.title + '」，进入共享题库' : '已驳回「' + item.title + '」');
+  } catch(e){ toast('失败：' + e.message); }
+}
+
 /* ===== 设置 ===== */
 function renderSettings(){
   $('sToken').value = getToken();
@@ -592,9 +655,30 @@ function renderSettings(){
     '<div class="k">仓库</div><div>' + REPO + '（main 分支）</div>' +
     '<div class="k">账号数</div><div>' + users().length + '（博主 ' + users().filter(x => x.role === 'admin').length + '）</div>' +
     '<div class="k">共享题目数</div><div>' + problems().length + '（可判题 ' + problems().filter(x => x.expected).length + '）</div>' +
+    '<div class="k">待审核 / 已驳回</div><div>' + pending().filter(x => x.status === 'pending').length + ' / ' + pending().filter(x => x.status === 'rejected').length + '</div>' +
     '<div class="k">账号文件更新</div><div>' + (u && u.updated ? new Date(u.updated).toLocaleString('zh-CN') : '—') + '</div>' +
     '<div class="k">题库文件更新</div><div>' + (p && p.updated ? new Date(p.updated).toLocaleString('zh-CN') : '—') + '</div>' +
     '<div class="k">Token 状态</div><div>' + (getToken() ? '已配置（本机）' : '<span style="color:var(--err)">未配置</span>') + '</div>';
+  const results = (resultsDoc && resultsDoc.json.results) || {};
+  let attempts = 0, passed = 0;
+  const rows = [];
+  for (const un of Object.keys(results)) {
+    let ua = 0, up = 0, dp = 0;
+    for (const pid of Object.keys(results[un])) {
+      const r = results[un][pid];
+      ua += r.attempts || 0;
+      if (r.passed) { up += r.attempts || 0; dp++; }
+    }
+    attempts += ua; passed += up;
+    rows.push('<tr><td><b>' + esc(un) + '</b></td><td>' + ua + '</td><td>' + dp + '</td><td>' + (ua ? Math.round(up / ua * 100) : 0) + '%</td></tr>');
+  }
+  $('sStats').innerHTML =
+    '<div class="kv" style="margin-bottom:12px">' +
+      '<div class="k">总判题次数</div><div>' + attempts + '</div>' +
+      '<div class="k">通过次数</div><div>' + passed + '</div>' +
+      '<div class="k">总通过率</div><div><b style="color:var(--acc)">' + (attempts ? Math.round(passed / attempts * 100) : 0) + '%</b></div>' +
+    '</div>' +
+    (rows.length ? '<table><thead><tr><th>用户</th><th>判题次数</th><th>通过题数</th><th>通过率</th></tr></thead><tbody>' + rows.join('') + '</tbody></table>' : '<div class="empty">还没有判题记录。用户登录后作答，成绩会自动汇总到这里。</div>');
 }
 $('sSave').addEventListener('click', () => {
   localStorage.setItem(TOK_KEY, $('sToken').value.trim());
