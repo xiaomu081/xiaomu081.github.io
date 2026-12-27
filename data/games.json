@@ -1,4 +1,11 @@
 {
-  "updated": "2026-12-23T00:00:00.000Z",
-  "games": []
+  "updated": "2026-12-27T04:18:42.857Z",
+  "games": [
+    {
+      "name": "Level Devil",
+      "desc": "《Level Devil》是个损人不利己的平台游戏！目标很简单，到达终点就行。但小心阴险的陷阱，一不注意就得重来，防不胜防！",
+      "url": "https://poki.com/zh/g/level-devil",
+      "emoji": "🎮"
+    }
+  ]
 }
