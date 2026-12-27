@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小木在线编译器 · 多语言 + 题库</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.min.css">
+<link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/codemirror@5.65.16/theme/material-darker.min.css">
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#11161d; --panel2:#161d26; --line:#232c38;
+    --txt:#dbe4ee; --dim:#8494a7; --acc:#41d98d; --acc2:#2bb673;
+    --err:#ff6b6b; --warn:#ffc857; --blue:#5aa9ff;
+    --mono:Consolas,"Courier New","Sarasa Mono SC",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--bg);color:var(--txt);
+    font-family:"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    display:flex;flex-direction:column;overflow:hidden;
+  }
+  header{
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+    padding:10px 16px;background:linear-gradient(180deg,#121a23,#0e141b);
+    border-bottom:1px solid var(--line);
+  }
+  .logo{display:flex;align-items:center;gap:10px;user-select:none}
+  .logo .mark{
+    width:34px;height:34px;border-radius:9px;flex:none;
+    background:linear-gradient(135deg,var(--acc),#1f9d63);
+    display:flex;align-items:center;justify-content:center;
+    font-weight:800;font-size:18px;color:#06130c;
+    box-shadow:0 0 14px rgba(65,217,141,.35);
+  }
+  .logo .t1{font-size:16px;font-weight:700;letter-spacing:.5px}
+  .logo .t2{font-size:11px;color:var(--dim);margin-top:1px}
+  .ctrls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto}
+  label.fld{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim)}
+  select,input.opt{
+    background:var(--panel2);color:var(--txt);border:1px solid var(--line);
+    border-radius:8px;padding:6px 9px;font-size:13px;outline:none;max-width:220px;
+  }
+  select:focus,input.opt:focus{border-color:var(--acc2)}
+  input.opt{width:130px;font-family:var(--mono);font-size:12px}
+  #lang{border-color:var(--acc2);font-weight:700}
+  .btn{
+    border:none;border-radius:9px;padding:8px 18px;font-size:14px;font-weight:700;
+    cursor:pointer;display:inline-flex;align-items:center;gap:7px;
+    transition:transform .06s,filter .15s;
+  }
+  .btn:active{transform:scale(.97)}
+  .btn-run{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#06130c;box-shadow:0 2px 12px rgba(65,217,141,.3)}
+  .btn-run:hover{filter:brightness(1.08)}
+  .btn-run:disabled{filter:grayscale(.6) brightness(.7);cursor:wait}
+  .btn-ghost{background:var(--panel2);color:var(--dim);border:1px solid var(--line);font-weight:500;font-size:12px;padding:7px 12px}
+  .btn-ghost:hover{color:var(--txt);border-color:var(--acc2)}
+  .btn-prob{background:var(--panel2);color:var(--txt);border:1px solid var(--acc2);font-size:13px;padding:7px 14px}
+  .btn-prob:hover{filter:brightness(1.15)}
+  .btn-mini{background:var(--panel2);color:var(--dim);border:1px solid var(--line);border-radius:6px;font-size:11px;padding:3px 8px;cursor:pointer}
+  .btn-mini:hover{color:var(--txt);border-color:var(--acc2)}
+  .btn-mini.danger:hover{color:var(--err);border-color:var(--err)}
+  .spinner{width:14px;height:14px;border:2px solid rgba(6,19,12,.35);border-top-color:#06130c;border-radius:50%;animation:spin .7s linear infinite;display:none}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  main{flex:1;display:grid;grid-template-columns:1fr 400px;min-height:0;position:relative}
+  .editor-pane{display:flex;flex-direction:column;min-width:0;border-right:1px solid var(--line)}
+  .pane-head{
+    display:flex;align-items:center;gap:10px;padding:7px 12px;
+    background:var(--panel);border-bottom:1px solid var(--line);
+    font-size:12px;color:var(--dim);flex:none;
+  }
+  .pane-head .dot{width:8px;height:8px;border-radius:50%;background:var(--acc)}
+  .pane-head .sp{margin-left:auto;display:flex;gap:6px}
+  .chip{
+    display:none;align-items:center;gap:6px;background:#1d3a2c;color:var(--acc);
+    border-radius:12px;padding:2px 10px;font-size:11px;max-width:260px;
+  }
+  .chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chip b{cursor:pointer;font-weight:700}
+  .editor-wrap{flex:1;min-height:0;position:relative}
+  .CodeMirror{
+    position:absolute;inset:0;height:100%;
+    font-family:var(--mono);font-size:14px;line-height:1.55;
+    background:#0d1218 !important;color:#d8e2ec !important;
+  }
+  .CodeMirror-gutters{background:#0d1218 !important;border-right:1px solid var(--line) !important}
+  .CodeMirror-linenumber{color:#3d4b5c !important}
+  .CodeMirror-cursor{border-left:2px solid var(--acc) !important}
+  .CodeMirror-selected{background:#1d3a2c !important}
+  .CodeMirror-activeline-background{background:#121a23 !important}
+  textarea#code{
+    position:absolute;inset:0;width:100%;height:100%;resize:none;border:none;outline:none;
+    background:#0d1218;color:#d8e2ec;font-family:var(--mono);font-size:14px;
+    line-height:1.55;padding:12px;display:none;
+  }
+  .side{display:flex;flex-direction:column;min-height:0;background:var(--panel)}
+  .stdin-block{flex:none;border-bottom:1px solid var(--line);display:flex;flex-direction:column}
+  textarea#stdin{
+    height:86px;resize:vertical;border:none;outline:none;background:var(--panel2);
+    color:var(--txt);font-family:var(--mono);font-size:13px;padding:10px 12px;
+  }
+  textarea#stdin::placeholder{color:#4a5a6d}
+  .out-block{flex:1;display:flex;flex-direction:column;min-height:0}
+  .tabs{display:flex;gap:2px;padding:0 10px;background:var(--panel);border-bottom:1px solid var(--line);flex:none}
+  .tab{
+    padding:8px 14px;font-size:12.5px;color:var(--dim);cursor:pointer;
+    border-bottom:2px solid transparent;user-select:none;
+  }
+  .tab.on{color:var(--acc);border-bottom-color:var(--acc)}
+  .tab .badge{
+    display:inline-block;min-width:16px;text-align:center;border-radius:8px;
+    font-size:10px;padding:1px 5px;margin-left:5px;background:#3a2530;color:var(--err);
+  }
+  .tab .badge.ok{background:#1d3a2c;color:var(--acc)}
+  .out-body{flex:1;overflow:auto;padding:12px;font-family:var(--mono);font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-all}
+  .out-body .ph{color:#44546a;font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-size:13px}
+  .out-body .err{color:var(--err)}
+  .out-body .warn{color:var(--warn)}
+  .judge{border-radius:8px;padding:8px 12px;margin-bottom:10px;font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-size:13px;font-weight:700}
+  .judge.ok{background:#12291d;color:var(--acc);border:1px solid #1f5c3d}
+  .judge.bad{background:#2c1a1e;color:var(--err);border:1px solid #6b2f38}
+  .judge .exp{display:block;margin-top:6px;font-weight:400;font-family:var(--mono);font-size:12px;color:var(--dim);white-space:pre-wrap}
+  footer{
+    flex:none;display:flex;align-items:center;gap:18px;padding:5px 16px;flex-wrap:wrap;
+    background:#0e141b;border-top:1px solid var(--line);font-size:12px;color:var(--dim);
+  }
+  footer .st{display:flex;align-items:center;gap:6px}
+  footer .lamp{width:8px;height:8px;border-radius:50%;background:#4a5a6d}
+  footer .lamp.ok{background:var(--acc);box-shadow:0 0 6px rgba(65,217,141,.6)}
+  footer .lamp.err{background:var(--err);box-shadow:0 0 6px rgba(255,107,107,.6)}
+  footer .lamp.busy{background:var(--warn);animation:blink 1s infinite}
+  @keyframes blink{50%{opacity:.3}}
+  footer .right{margin-left:auto}
+  kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 5px;font-size:11px;font-family:var(--mono)}
+  /* ===== 题库抽屉 ===== */
+  .drawer{
+    position:absolute;left:0;top:0;bottom:0;width:390px;max-width:92vw;z-index:30;
+    background:var(--panel);border-right:1px solid var(--line);
+    display:flex;flex-direction:column;
+    transform:translateX(-102%);transition:transform .18s ease;
+  }
+  .drawer.open{transform:none;box-shadow:8px 0 30px rgba(0,0,0,.5)}
+  .drawer-head{
+    flex:none;display:flex;align-items:center;gap:8px;padding:10px 12px;
+    border-bottom:1px solid var(--line);font-size:14px;font-weight:700;
+  }
+  .drawer-head .cnt{font-size:11px;color:var(--dim);font-weight:400}
+  .drawer-head .sp{margin-left:auto;display:flex;gap:6px}
+  .drawer-body{flex:1;overflow:auto;min-height:0}
+  .prob-item{padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+  .prob-item:hover{background:var(--panel2)}
+  .prob-item.active{border-left:3px solid var(--acc);background:#12211a}
+  .prob-item .t{font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .prob-item .t .tag{font-size:10px;color:var(--acc);border:1px solid #1f5c3d;border-radius:8px;padding:0 6px;flex:none}
+  .prob-item .m{font-size:11px;color:var(--dim);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .prob-empty{padding:30px 20px;text-align:center;color:#44546a;font-size:13px;line-height:1.9}
+  .detail{padding:14px}
+  .detail h4{font-size:15px;margin-bottom:8px}
+  .detail .sec{font-size:11px;color:var(--acc);margin:12px 0 4px;font-weight:700}
+  .detail pre{
+    background:var(--panel2);border:1px solid var(--line);border-radius:8px;
+    padding:8px 10px;font-family:var(--mono);font-size:12px;white-space:pre-wrap;word-break:break-all;
+  }
+  .detail .desc{font-size:13px;line-height:1.7;white-space:pre-wrap;color:var(--txt)}
+  .detail .acts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  .btn-acc{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#06130c;border:none;border-radius:8px;padding:7px 14px;font-size:12.5px;font-weight:700;cursor:pointer}
+  /* ===== 添加题目弹窗 ===== */
+  .mask{position:fixed;inset:0;background:rgba(4,8,12,.66);display:none;align-items:center;justify-content:center;z-index:50}
+  .mask.open{display:flex}
+  .modal{
+    width:min(600px,94vw);max-height:88vh;overflow:auto;
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;
+    box-shadow:0 12px 50px rgba(0,0,0,.6);
+  }
+  .modal h3{font-size:16px;margin-bottom:14px}
+  .modal label{display:block;font-size:12px;color:var(--dim);margin:10px 0 4px}
+  .modal input[type=text],.modal textarea{
+    width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;
+    color:var(--txt);padding:8px 10px;font-size:13px;outline:none;
+  }
+  .modal textarea{font-family:var(--mono);font-size:12.5px;resize:vertical}
+  .modal input:focus,.modal textarea:focus{border-color:var(--acc2)}
+  .modal .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .modal .foot{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+  .modal .hint{font-size:11px;color:#44546a;margin-top:4px}
+  @media (max-width:900px){
+    main{grid-template-columns:1fr;grid-template-rows:1fr 320px}
+    .editor-pane{border-right:none;border-bottom:1px solid var(--line)}
+    .ctrls{margin-left:0}
+    .modal .row2{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="mark">木</div>
+    <div>
+      <div class="t1">小木在线编译器</div>
+      <div class="t2">12 种语言 · 我的题库 · 自动判题</div>
+    </div>
+  </div>
+  <div class="ctrls">
+    <label class="fld">语言
+      <select id="lang"></select>
+    </label>
+    <label class="fld">编译器
+      <select id="compiler"></select>
+    </label>
+    <span id="cfamily" style="display:flex;align-items:center;gap:8px">
+      <label class="fld">标准
+        <select id="std"></select>
+      </label>
+      <label class="fld">选项
+        <input class="opt" id="flags" value="-O2 -Wall" spellcheck="false" title="附加编译选项，如 -O2 -Wall -lm">
+      </label>
+    </span>
+    <select id="sample" title="载入示例代码"></select>
+    <a class="btn btn-ghost" href="/home/" style="text-decoration:none">← 返回主页</a><button class="btn btn-prob" id="probBtn">📚 题目</button>
+    <button class="btn btn-run" id="run">
+      <span class="spinner" id="spin"></span><span id="runTxt">▶ 编译运行</span>
+    </button>
+  </div>
+</header>
+
+<main>
+  <div class="editor-pane">
+    <div class="pane-head">
+      <span class="dot"></span><span id="fname">main.cpp</span>
+      <span class="chip" id="probChip"><span id="probChipTxt"></span><b id="probChipX" title="取消当前题目">×</b></span>
+      <span class="sp">
+        <button class="btn btn-ghost" id="fmtIndent" title="按花括号整理缩进">整理缩进</button>
+        <button class="btn btn-ghost" id="clearCode">清空</button>
+      </span>
+    </div>
+    <div class="editor-wrap">
+      <textarea id="code" spellcheck="false"></textarea>
+    </div>
+  </div>
+
+  <div class="side">
+    <div class="stdin-block">
+      <div class="pane-head"><span class="dot" style="background:var(--blue)"></span><span>标准输入 stdin（程序运行时从这里读）</span></div>
+      <textarea id="stdin" spellcheck="false" placeholder="例如：&#10;3 5&#10;运行前填好，程序会一次性读到这些内容"></textarea>
+    </div>
+    <div class="out-block">
+      <div class="tabs">
+        <div class="tab on" data-tab="out">运行输出<span class="badge ok" id="outBadge" style="display:none"></span></div>
+        <div class="tab" data-tab="compile">编译信息<span class="badge" id="cmpBadge" style="display:none"></span></div>
+      </div>
+      <div class="out-body" id="outBody"><span class="ph">按 Ctrl+Enter 或点「编译运行」，结果会显示在这里。</span></div>
+    </div>
+  </div>
+
+  <!-- ===== 题库抽屉 ===== -->
+  <div class="drawer" id="drawer">
+    <div class="drawer-head">
+      <span>📚 我的题库</span><span class="cnt" id="probCnt"></span>
+      <span class="sp">
+        <button class="btn-mini" id="addProb">＋ 添加题目</button>
+        <button class="btn-mini" id="expProb" title="导出为 JSON 文件">导出</button>
+        <button class="btn-mini" id="impProb" title="从 JSON 文件导入">导入</button>
+        <button class="btn-mini" id="closeDrawer">✕</button>
+      </span>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+  </div>
+</main>
+
+<footer>
+  <span class="st"><span class="lamp" id="lamp"></span><span id="status">就绪</span></span>
+  <span class="st" id="engineSt">线路：自动（Wandbox → Piston 备用）</span>
+  <span class="st" id="exitSt"></span>
+  <span class="st" id="judgeSt"></span>
+  <span class="st" id="timeSt"></span>
+  <span class="right"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> 运行 · 代码与题库自动保存在本机</span>
+</footer>
+
+<!-- ===== 添加 / 编辑题目弹窗 ===== -->
+<div class="mask" id="mask">
+  <div class="modal">
+    <h3 id="modalTitle">添加题目</h3>
+    <label>题目标题 *</label>
+    <input type="text" id="pTitle" placeholder="例如：A+B 问题 / 数字炸弹">
+    <label>题目描述（输入输出要求、数据范围等，随便写）</label>
+    <textarea id="pDesc" rows="6" placeholder="输入两个整数 a、b（0 ≤ a,b ≤ 10^9），输出它们的和。&#10;时间限制 1s，内存限制 256MB……"></textarea>
+    <div class="row2">
+      <div>
+        <label>样例输入</label>
+        <textarea id="pStdin" rows="4" placeholder="3 5"></textarea>
+      </div>
+      <div>
+        <label>期望输出（填了才会自动判题）</label>
+        <textarea id="pExpect" rows="4" placeholder="8"></textarea>
+      </div>
+    </div>
+    <label>备注 / 限制（可选）</label>
+    <input type="text" id="pNote" placeholder="时间 1s · 内存 256MB · 来源：某 OJ T1">
+    <div class="hint">判题规则：按行比较，忽略行末空格与末尾空行。题库保存在本机浏览器，可用「导出」备份。</div>
+    <div class="foot">
+      <button class="btn btn-ghost" id="pCancel">取消</button>
+      <button class="btn btn-run" id="pSave" style="padding:8px 22px">保存题目</button>
+    </div>
+  </div>
+</div>
+<input type="file" id="impFile" accept=".json,application/json" style="display:none">
+
+<script src="https://fastly.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.min.js" onerror="window.__cmFail=1"></script>
+<script src="https://fastly.jsdelivr.net/npm/codemirror@5.65.16/mode/clike/clike.min.js" onerror="window.__cmFail=1"></script>
+<script src="https://fastly.jsdelivr.net/npm/codemirror@5.65.16/mode/python/python.min.js" onerror="void 0"></script>
+<script src="https://fastly.jsdelivr.net/npm/codemirror@5.65.16/mode/javascript/javascript.min.js" onerror="void 0"></script>
+<script src="https://fastly.jsdelivr.net/npm/codemirror@5.65.16/mode/rust/rust.min.js" onerror="void 0"></script>
+<script src="https://fastly.jsdelivr.net/npm/codemirror@5.65.16/mode/go/go.min.js" onerror="void 0"></script>
+<script src="https://fastly.jsdelivr.net/npm/codemirror@5.65.16/mode/ruby/ruby.min.js" onerror="void 0"></script>
+<script src="https://fastly.jsdelivr.net/npm/codemirror@5.65.16/mode/lua/lua.min.js" onerror="void 0"></script>
+<script src="https://fastly.jsdelivr.net/npm/codemirror@5.65.16/mode/shell/shell.min.js" onerror="void 0"></script>
+<script src="https://fastly.jsdelivr.net/npm/codemirror@5.65.16/mode/xml/xml.min.js" onerror="void 0"></script>
+<script src="https://fastly.jsdelivr.net/npm/codemirror@5.65.16/mode/css/css.min.js" onerror="void 0"></script>
+<script src="https://fastly.jsdelivr.net/npm/codemirror@5.65.16/mode/php/php.min.js" onerror="void 0"></script>
+<script src="https://fastly.jsdelivr.net/npm/codemirror@5.65.16/addon/edit/closebrackets.min.js" onerror="void 0"></script>
+<script src="https://fastly.jsdelivr.net/npm/codemirror@5.65.16/addon/edit/matchbrackets.min.js" onerror="void 0"></script>
+<script src="https://fastly.jsdelivr.net/npm/codemirror@5.65.16/addon/selection/active-line.min.js" onerror="void 0"></script>
+<script>
+/* ================= 语言定义 ================= */
+const LANGS = {
+  cpp:       {name:'C++',        wb:'C++',          piston:'c++',        file:'main.cpp',   mode:'text/x-c++src',           std:['c++14','c++17','c++20','c++2b'], brace:true},
+  c:         {name:'C',          wb:'C',            piston:'c',          file:'main.c',     mode:'text/x-csrc',             std:['c11','c17','c2x'],               brace:true},
+  python:    {name:'Python',     wb:'Python',       piston:'python',     file:'main.py',    mode:'text/x-python',           brace:false},
+  java:      {name:'Java',       wb:'Java',         piston:'java',       file:'Main.java',  mode:'text/x-java',             brace:true},
+  javascript:{name:'JavaScript', wb:'JavaScript',   piston:'javascript', file:'main.js',    mode:'text/javascript',         brace:true},
+  rust:      {name:'Rust',       wb:'Rust',         piston:'rust',       file:'main.rs',    mode:'text/x-rustsrc',          brace:true},
+  go:        {name:'Go',         wb:'Go',           piston:'go',         file:'main.go',    mode:'text/x-go',               brace:true},
+  csharp:    {name:'C#',         wb:'C#',           piston:'csharp.net', file:'Program.cs', mode:'text/x-csharp',           brace:true},
+  php:       {name:'PHP',        wb:'PHP',          piston:'php',        file:'main.php',   mode:'application/x-httpd-php', brace:true},
+  ruby:      {name:'Ruby',       wb:'Ruby',         piston:'ruby',       file:'main.rb',    mode:'text/x-ruby',             brace:false},
+  lua:       {name:'Lua',        wb:'Lua',          piston:'lua',        file:'main.lua',   mode:'text/x-lua',              brace:false},
+  bash:      {name:'Bash',       wb:'Bash script',  piston:'bash',       file:'main.sh',    mode:'text/x-sh',               brace:false}
+};
+const STD_LABEL = {'c++14':'C++14','c++17':'C++17','c++20':'C++20','c++2b':'C++23','c11':'C11','c17':'C17','c2x':'C23'};
+
+/* ================= 示例 ================= */
+const SAMPLES = {
+cpp: {
+  hello:{t:'你好，世界', code:`#include <iostream>
+
+int main() {
+    std::cout << "你好，小木编译器！" << std::endl;
+    return 0;
+}
+`},
+  aplusb:{t:'A+B（读 stdin）', stdin:'3 5', code:`#include <iostream>
+
+int main() {
+    int a, b;
+    std::cin >> a >> b;
+    std::cout << a + b << std::endl;
+    return 0;
+}
+`},
+  sort:{t:'数组排序', stdin:'5\n9 2 7 1 5', code:`#include <iostream>
+#include <algorithm>
+
+int main() {
+    int n;
+    std::cin >> n;
+    int a[1005];
+    for (int i = 0; i < n; i++) std::cin >> a[i];
+    std::sort(a, a + n);
+    for (int i = 0; i < n; i++) std::cout << a[i] << " ";
+    std::cout << std::endl;
+    return 0;
+}
+`},
+  fib:{t:'递归斐波那契', code:`#include <iostream>
+
+long long fib(int n) {
+    if (n <= 1) return n;
+    return fib(n - 1) + fib(n - 2);
+}
+
+int main() {
+    for (int i = 0; i <= 20; i++)
+        std::cout << "fib(" << i << ") = " << fib(i) << std::endl;
+    return 0;
+}
+`}
+},
+c: {
+  hello:{t:'你好，世界', code:`#include <stdio.h>
+
+int main() {
+    printf("你好，小木编译器！\\n");
+    return 0;
+}
+`},
+  aplusb:{t:'A+B（读 stdin）', stdin:'3 5', code:`#include <stdio.h>
+
+int main() {
+    int a, b;
+    scanf("%d %d", &a, &b);
+    printf("%d\\n", a + b);
+    return 0;
+}
+`}
+},
+python: {
+  hello:{t:'你好，世界', code:`print("你好，小木编译器！")
+for i in range(1, 6):
+    print("第", i, "行输出")
+`},
+  aplusb:{t:'A+B（读 stdin）', stdin:'3 5', code:`a, b = map(int, input().split())
+print(a + b)
+`}
+},
+java: {
+  hello:{t:'你好，世界', code:`public class Main {
+    public static void main(String[] args) {
+        System.out.println("你好，小木编译器！");
+    }
+}
+`},
+  aplusb:{t:'A+B（读 stdin）', stdin:'3 5', code:`import java.util.Scanner;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        int a = sc.nextInt(), b = sc.nextInt();
+        System.out.println(a + b);
+    }
+}
+`}
+},
+javascript: {
+  hello:{t:'你好，世界', code:`console.log("你好，小木编译器！");
+const arr = [3, 1, 4, 1, 5, 9];
+console.log("排序后:", arr.sort((a, b) => a - b).join(", "));
+`},
+  aplusb:{t:'A+B（读 stdin）', stdin:'3 5', code:`const data = require("fs").readFileSync(0, "utf8").trim().split(/\\s+/);
+console.log(Number(data[0]) + Number(data[1]));
+`}
+},
+rust: {
+  hello:{t:'你好，世界', code:`fn main() {
+    println!("你好，小木编译器！");
+    let v: Vec<i32> = (1..=5).collect();
+    println!("{:?}", v);
+}
+`},
+  aplusb:{t:'A+B（读 stdin）', stdin:'3 5', code:`use std::io::{self, Read};
+
+fn main() {
+    let mut s = String::new();
+    io::stdin().read_to_string(&mut s).unwrap();
+    let nums: Vec<i64> = s.split_whitespace()
+        .map(|x| x.parse().unwrap()).collect();
+    println!("{}", nums[0] + nums[1]);
+}
+`}
+},
+go: {
+  hello:{t:'你好，世界', code:`package main
+
+import "fmt"
+
+func main() {
+    fmt.Println("你好，小木编译器！")
+}
+`},
+  aplusb:{t:'A+B（读 stdin）', stdin:'3 5', code:`package main
+
+import "fmt"
+
+func main() {
+    var a, b int
+    fmt.Scan(&a, &b)
+    fmt.Println(a + b)
+}
+`}
+},
+csharp: {
+  hello:{t:'你好，世界', code:`using System;
+
+class Program {
+    static void Main() {
+        Console.WriteLine("你好，小木编译器！");
+    }
+}
+`}
+},
+php: {
+  hello:{t:'你好，世界', code:`<?php
+echo "你好，小木编译器！\\n";
+$arr = [3, 1, 4, 1, 5];
+sort($arr);
+echo implode(", ", $arr), "\\n";
+`}
+},
+ruby: {
+  hello:{t:'你好，世界', code:`puts "你好，小木编译器！"
+puts [3, 1, 4, 1, 5].sort.join(", ")
+`}
+},
+lua: {
+  hello:{t:'你好，世界', code:`print("你好，小木编译器！")
+for i = 1, 5 do
+    print("第 " .. i .. " 行输出")
+end
+`}
+},
+bash: {
+  hello:{t:'你好，世界', code:`echo "你好，小木编译器！"
+for i in 1 2 3; do
+    echo "第 $i 行输出"
+done
+`}
+}
+};
+
+/* ================= 编辑器 ================= */
+const $ = id => document.getElementById(id);
+let cm = null;
+const ta = $('code');
+if (window.CodeMirror && !window.__cmFail) {
+  cm = CodeMirror.fromTextArea(ta, {
+    mode: 'text/x-c++src',
+    theme: 'material-darker',
+    lineNumbers: true,
+    indentUnit: 4,
+    tabSize: 4,
+    matchBrackets: true,
+    autoCloseBrackets: true,
+    styleActiveLine: true,
+    extraKeys: {
+      'Ctrl-Enter': () => run(),
+      'Tab': c => c.somethingSelected() ? c.indentSelection('add') : c.replaceSelection('    ', 'end')
+    }
+  });
+} else {
+  ta.style.display = 'block';
+  ta.addEventListener('keydown', e => {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const s = ta.selectionStart, en = ta.selectionEnd;
+      ta.value = ta.value.slice(0, s) + '    ' + ta.value.slice(en);
+      ta.selectionStart = ta.selectionEnd = s + 4;
+    }
+  });
+}
+const getCode = () => cm ? cm.getValue() : ta.value;
+const setCode = v => { cm ? cm.setValue(v) : (ta.value = v); };
+
+/* ================= 状态与存档 ================= */
+const LS = 'xmcpp_v2';
+let state = { lang:'cpp', codes:{}, stdin:'', flags:'-O2 -Wall', stdByLang:{cpp:'c++17', c:'c17'}, compilerByLang:{}, activeProblem:null };
+try {
+  const old = JSON.parse(localStorage.getItem('xmcpp_v1') || 'null');
+  if (old && old.code) state.codes.cpp = old.code;
+  const saved = JSON.parse(localStorage.getItem(LS) || 'null');
+  if (saved) state = Object.assign(state, saved);
+} catch(e){}
+if (!LANGS[state.lang]) state.lang = 'cpp';
+
+function save(){
+  state.codes[state.lang] = getCode();
+  state.stdin = $('stdin').value;
+  state.flags = $('flags').value;
+  state.compilerByLang[state.lang] = $('compiler').value;
+  if (LANGS[state.lang].std) state.stdByLang[state.lang] = $('std').value;
+  try { localStorage.setItem(LS, JSON.stringify(state)); } catch(e){}
+}
+setInterval(save, 2000);
+
+/* ================= 题库 ================= */
+const PLS = 'xmcpp_problems_v1';
+let problems = [];
+try { problems = JSON.parse(localStorage.getItem(PLS) || '[]'); } catch(e){ problems = []; }
+if (!Array.isArray(problems)) problems = [];
+function saveProblems(){ try { localStorage.setItem(PLS, JSON.stringify(problems)); } catch(e){} }
+const findProb = id => problems.find(p => p.id === id);
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+let detailId = null;
+function renderDrawer(){
+  $('probCnt').textContent = problems.length ? '共 ' + problems.length + ' 题' : '';
+  const body = $('drawerBody');
+  if (detailId && findProb(detailId)) { renderDetail(findProb(detailId)); return; }
+  detailId = null;
+  if (!problems.length) {
+    body.innerHTML = '<div class="prob-empty">题库还是空的。<br>点上方「＋ 添加题目」，把 OJ 题目描述、样例输入和期望输出存进来，<br>之后点题目即可载入样例作答，运行后自动判题。</div>';
+    return;
+  }
+  body.innerHTML = problems.map(p =>
+    '<div class="prob-item' + (p.id === state.activeProblem ? ' active' : '') + '" data-id="' + p.id + '">' +
+      '<div class="t">' + (p.id === state.activeProblem ? '<span class="tag">当前</span>' : '') + esc(p.title) + '</div>' +
+      '<div class="m">' + esc(p.note || (p.desc || '').slice(0, 60) || '（无描述）') + '</div>' +
+    '</div>'
+  ).join('');
+  body.querySelectorAll('.prob-item').forEach(el =>
+    el.addEventListener('click', () => { detailId = el.dataset.id; renderDrawer(); }));
+}
+function renderDetail(p){
+  const body = $('drawerBody');
+  body.innerHTML =
+    '<div class="detail">' +
+      '<h4>' + esc(p.title) + '</h4>' +
+      (p.note ? '<div class="sec">备注 / 限制</div><div class="desc">' + esc(p.note) + '</div>' : '') +
+      (p.desc ? '<div class="sec">题目描述</div><div class="desc">' + esc(p.desc) + '</div>' : '') +
+      (p.stdin !== undefined && p.stdin !== '' ? '<div class="sec">样例输入</div><pre>' + esc(p.stdin) + '</pre>' : '') +
+      (p.expected ? '<div class="sec">期望输出</div><pre>' + esc(p.expected) + '</pre>' : '') +
+      '<div class="acts">' +
+        '<button class="btn-acc" id="dLoad">✍ 载入样例并作答</button>' +
+        '<button class="btn-mini" id="dEdit">编辑</button>' +
+        '<button class="btn-mini danger" id="dDel">删除</button>' +
+        '<button class="btn-mini" id="dBack">← 返回列表</button>' +
+      '</div>' +
+    '</div>';
+  $('dLoad').addEventListener('click', () => {
+    if (p.stdin !== undefined) $('stdin').value = p.stdin;
+    state.activeProblem = p.id;
+    save(); updateChip(); renderDrawer();
+    $('drawer').classList.remove('open');
+    setStatus('已载入「' + p.title + '」，写代码后 Ctrl+Enter 运行判题', 'ok');
+  });
+  $('dEdit').addEventListener('click', () => openModal(p));
+  $('dDel').addEventListener('click', () => {
+    if (!confirm('删除题目「' + p.title + '」？')) return;
+    problems = problems.filter(x => x.id !== p.id);
+    if (state.activeProblem === p.id) { state.activeProblem = null; updateChip(); }
+    saveProblems(); save();
+    detailId = null; renderDrawer();
+  });
+  $('dBack').addEventListener('click', () => { detailId = null; renderDrawer(); });
+}
+function updateChip(){
+  const p = findProb(state.activeProblem);
+  const chip = $('probChip');
+  if (p) { chip.style.display = 'inline-flex'; $('probChipTxt').textContent = '📌 ' + p.title; }
+  else { chip.style.display = 'none'; state.activeProblem = null; }
+}
+$('probChipX').addEventListener('click', () => { state.activeProblem = null; save(); updateChip(); renderDrawer(); });
+$('probBtn').addEventListener('click', () => {
+  const d = $('drawer');
+  d.classList.toggle('open');
+  if (d.classList.contains('open')) { detailId = null; renderDrawer(); }
+});
+$('closeDrawer').addEventListener('click', () => $('drawer').classList.remove('open'));
+
+/* ---- 添加 / 编辑弹窗 ---- */
+let editingId = null;
+function openModal(p){
+  editingId = p ? p.id : null;
+  $('modalTitle').textContent = p ? '编辑题目' : '添加题目';
+  $('pTitle').value = p ? p.title : '';
+  $('pDesc').value = p ? (p.desc || '') : '';
+  $('pStdin').value = p ? (p.stdin || '') : '';
+  $('pExpect').value = p ? (p.expected || '') : '';
+  $('pNote').value = p ? (p.note || '') : '';
+  $('mask').classList.add('open');
+  $('pTitle').focus();
+}
+$('addProb').addEventListener('click', () => openModal(null));
+$('pCancel').addEventListener('click', () => $('mask').classList.remove('open'));
+$('mask').addEventListener('click', e => { if (e.target === $('mask')) $('mask').classList.remove('open'); });
+$('pSave').addEventListener('click', () => {
+  const title = $('pTitle').value.trim();
+  if (!title) { $('pTitle').focus(); $('pTitle').style.borderColor = 'var(--err)'; return; }
+  $('pTitle').style.borderColor = '';
+  const data = {
+    title,
+    desc: $('pDesc').value,
+    stdin: $('pStdin').value,
+    expected: $('pExpect').value,
+    note: $('pNote').value.trim()
+  };
+  if (editingId) {
+    Object.assign(findProb(editingId), data);
+  } else {
+    const p = Object.assign({ id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), created: Date.now() }, data);
+    problems.unshift(p);
+    state.activeProblem = p.id;
+    if (p.stdin) $('stdin').value = p.stdin;
+    updateChip(); save();
+  }
+  saveProblems();
+  $('mask').classList.remove('open');
+  detailId = editingId || state.activeProblem;
+  renderDrawer();
+  setStatus(editingId ? '题目已更新' : '题目已添加并设为当前题目', 'ok');
+});
+
+/* ---- 导出 / 导入 ---- */
+$('expProb').addEventListener('click', () => {
+  if (!problems.length) { alert('题库为空，先添加题目再导出。'); return; }
+  const blob = new Blob([JSON.stringify(problems, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '小木题库.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+});
+$('impProb').addEventListener('click', () => $('impFile').click());
+$('impFile').addEventListener('change', e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const arr = JSON.parse(rd.result);
+      if (!Array.isArray(arr)) throw new Error('格式不是题目数组');
+      let n = 0;
+      for (const p of arr) {
+        if (!p || !p.title) continue;
+        problems.push({
+          id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + (n++),
+          title: String(p.title), desc: p.desc || '', stdin: p.stdin || '',
+          expected: p.expected || '', note: p.note || '', created: Date.now()
+        });
+      }
+      saveProblems(); renderDrawer();
+      setStatus('已导入 ' + n + ' 道题目', 'ok');
+    } catch(err){ alert('导入失败：' + err.message); }
+  };
+  rd.readAsText(f, 'utf-8');
+});
+
+/* ================= 编译器列表 ================= */
+const STATIC_COMPILERS = {
+  cpp:[{v:'gcc-13.2.0',t:'GCC 13.2.0'},{v:'gcc-12.1.0',t:'GCC 12.1.0'},{v:'gcc-10.2.0',t:'GCC 10.2.0'},{v:'clang-17.0.1',t:'Clang 17.0.1'}],
+  c:[{v:'gcc-13.2.0-c',t:'GCC 13.2.0'},{v:'gcc-12.1.0-c',t:'GCC 12.1.0'}]
+};
+let wbByLang = {};
+function fillCompilers(){
+  const lang = state.lang, sel = $('compiler');
+  const list = wbByLang[LANGS[lang].wb] || STATIC_COMPILERS[lang] || [];
+  sel.innerHTML = '';
+  if (!list.length) {
+    const o = document.createElement('option');
+    o.value = ''; o.textContent = '（列表未加载，将用备用线路）';
+    sel.appendChild(o);
+    return;
+  }
+  list.forEach(c => {
+    const o = document.createElement('option');
+    o.value = c.v; o.textContent = c.t;
+    sel.appendChild(o);
+  });
+  const want = state.compilerByLang[lang];
+  if (want && [...sel.options].some(o => o.value === want)) sel.value = want;
+  else if ([...sel.options].some(o => o.value === 'gcc-13.2.0')) sel.value = 'gcc-13.2.0';
+}
+fetch('https://wandbox.org/api/list.json').then(r => r.json()).then(list => {
+  const groups = {};
+  for (const c of list) {
+    if (!c.language) continue;
+    (groups[c.language] = groups[c.language] || []).push(c);
+  }
+  for (const key of Object.keys(LANGS)) {
+    const arr = groups[LANGS[key].wb];
+    if (!arr || !arr.length) continue;
+    arr.sort((a,b) => b.name.localeCompare(a.name, undefined, {numeric:true}));
+    wbByLang[LANGS[key].wb] = arr.slice(0, 14).map(c => ({
+      v: c.name,
+      t: c['display-name'] || (c.name + (c.version ? ' ' + c.version : ''))
+    }));
+  }
+  fillCompilers();
+}).catch(() => {});
+
+let pistonVer = {};
+fetch('https://emkc.org/api/v2/piston/runtimes').then(r => r.json()).then(list => {
+  for (const r of list) {
+    const cur = pistonVer[r.language];
+    if (!cur || r.version.localeCompare(cur, undefined, {numeric:true}) > 0)
+      pistonVer[r.language] = r.version;
+  }
+}).catch(() => {});
+
+/* ================= 语言切换 ================= */
+const langSel = $('lang');
+for (const k of Object.keys(LANGS)) {
+  const o = document.createElement('option');
+  o.value = k; o.textContent = LANGS[k].name;
+  langSel.appendChild(o);
+}
+langSel.value = state.lang;
+function rebuildStd(){
+  const def = LANGS[state.lang];
+  const sel = $('std');
+  sel.innerHTML = '';
+  if (!def.std) { $('cfamily').style.display = 'none'; return; }
+  $('cfamily').style.display = 'flex';
+  def.std.forEach(v => {
+    const o = document.createElement('option');
+    o.value = v; o.textContent = STD_LABEL[v] || v;
+    sel.appendChild(o);
+  });
+  sel.value = state.stdByLang[state.lang] || def.std[1] || def.std[0];
+}
+function rebuildSamples(){
+  const sel = $('sample');
+  sel.innerHTML = '<option value="">📄 示例…</option>';
+  for (const k of Object.keys(SAMPLES[state.lang] || {})) {
+    const o = document.createElement('option');
+    o.value = k; o.textContent = SAMPLES[state.lang][k].t;
+    sel.appendChild(o);
+  }
+}
+function applyLang(){
+  const def = LANGS[state.lang];
+  $('fname').textContent = def.file;
+  $('fmtIndent').style.display = def.brace ? '' : 'none';
+  if (cm) cm.setOption('mode', def.mode);
+  rebuildStd();
+  rebuildSamples();
+  fillCompilers();
+  setCode(state.codes[state.lang] !== undefined ? state.codes[state.lang] : SAMPLES[state.lang].hello.code);
+}
+langSel.addEventListener('change', () => {
+  save();
+  state.lang = langSel.value;
+  applyLang();
+  save();
+});
+$('stdin').value = state.stdin || '';
+$('flags').value = state.flags !== undefined ? state.flags : '-O2 -Wall';
+applyLang();
+updateChip();
+renderDrawer();
+
+/* ================= 示例 / 工具按钮 ================= */
+$('sample').addEventListener('change', e => {
+  const s = (SAMPLES[state.lang] || {})[e.target.value];
+  if (s) {
+    setCode(s.code);
+    if (s.stdin !== undefined) $('stdin').value = s.stdin;
+  }
+  e.target.value = '';
+});
+$('clearCode').addEventListener('click', () => setCode(''));
+$('fmtIndent').addEventListener('click', () => {
+  const lines = getCode().split('\n');
+  let depth = 0, out = [];
+  for (let raw of lines) {
+    let line = raw.trim();
+    if (!line) { out.push(''); continue; }
+    const leadClose = /^\}/.test(line);
+    if (leadClose) depth = Math.max(0, depth - 1);
+    out.push('    '.repeat(depth) + line);
+    const opens = (line.match(/\{/g)||[]).length;
+    const close = (line.match(/\}/g)||[]).length;
+    depth = Math.max(0, depth + opens - close + (leadClose ? 1 : 0));
+  }
+  setCode(out.join('\n'));
+});
+
+/* ================= 输出面板 ================= */
+let curTab = 'out';
+const panels = { out: null, compile: null };
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('on'));
+  t.classList.add('on');
+  curTab = t.dataset.tab;
+  renderPanel();
+}));
+function renderPanel(){
+  const html = panels[curTab];
+  $('outBody').innerHTML = html === null
+    ? '<span class="ph">暂无内容。</span>'
+    : html || '<span class="ph">（无输出）</span>';
+}
+function setPanel(tab, html, badgeText, badgeOk){
+  panels[tab] = html;
+  const badge = tab === 'out' ? $('outBadge') : $('cmpBadge');
+  if (badgeText) {
+    badge.style.display = '';
+    badge.textContent = badgeText;
+    badge.className = 'badge' + (badgeOk ? ' ok' : '');
+  } else badge.style.display = 'none';
+  if (curTab === tab) renderPanel();
+}
+function switchTab(tab){
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x.dataset.tab === tab));
+  curTab = tab; renderPanel();
+}
+function colorizeCompile(text){
+  if (!text) return '';
+  return text.split('\n').map(l => {
+    if (/error|错误/i.test(l)) return '<span class="err">' + esc(l) + '</span>';
+    if (/warning|警告/i.test(l)) return '<span class="warn">' + esc(l) + '</span>';
+    return esc(l);
+  }).join('\n');
+}
+function setStatus(text, cls){
+  $('status').textContent = text;
+  $('lamp').className = 'lamp' + (cls ? ' ' + cls : '');
+}
+
+/* ================= 判题 ================= */
+function normOut(s){
+  return String(s).replace(/\r\n/g, '\n').split('\n')
+    .map(l => l.replace(/\s+$/, '')).join('\n').replace(/\n+$/, '');
+}
+function judge(expected, actual){
+  return normOut(expected) === normOut(actual);
+}
+
+/* ================= 编译运行 ================= */
+let running = false;
+async function fetchJSON(url, body, headers, timeoutMs){
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const r = await fetch(url, {
+      method: 'POST',
+      headers: Object.assign({'Content-Type':'application/json'}, headers||{}),
+      body: JSON.stringify(body),
+      signal: ctrl.signal
+    });
+    if (!r.ok) {
+      let msg = 'HTTP ' + r.status;
+      try { const j = await r.json(); if (j.message) msg += '：' + j.message; } catch(e){}
+      throw new Error(msg);
+    }
+    return await r.json();
+  } finally { clearTimeout(timer); }
+}
+async function viaWandbox(code, stdin, compiler, lang){
+  const def = LANGS[lang];
+  let raw = [];
+  if (def.std) {
+    raw.push('-std=' + $('std').value);
+    const flags = $('flags').value.trim();
+    if (flags) raw = raw.concat(flags.split(/\s+/).filter(Boolean));
+  }
+  const body = { code, stdin, compiler, save: false };
+  if (raw.length) body['compiler-option-raw'] = raw.join('\n');
+  const res = await fetchJSON('https://wandbox.org/api/compile.json', body, {}, 60000);
+  const compileMsg = [res.compiler_output, res.compiler_error].filter(Boolean).join('\n');
+  const failedCompile = res.compiler_error && /error/i.test(res.compiler_error);
+  return {
+    engine: 'Wandbox · ' + compiler,
+    compileMsg,
+    compiled: !failedCompile,
+    stdout: res.program_output || '',
+    stderr: res.program_error || '',
+    exit: res.signal ? ('信号 ' + res.signal) : (res.status ?? '?'),
+    ran: !failedCompile
+  };
+}
+async function viaPiston(code, stdin, lang){
+  const def = LANGS[lang];
+  const version = pistonVer[def.piston] || '*';
+  const res = await fetchJSON('https://emkc.org/api/v2/piston/execute', {
+    language: def.piston,
+    version,
+    files: [{ name: def.file, content: code }],
+    stdin,
+    compile_timeout: 12000,
+    run_timeout: 4000
+  }, {}, 45000);
+  const cmp = res.compile;
+  const run = res.run || {};
+  const compileMsg = cmp ? [cmp.stdout, cmp.stderr].filter(Boolean).join('\n') : '';
+  const compiled = !cmp || cmp.code === 0;
+  return {
+    engine: 'Piston · ' + def.name + ' ' + (res.version || version) + '（备用线路）',
+    compileMsg,
+    compiled,
+    stdout: run.stdout || '',
+    stderr: run.stderr || '',
+    exit: run.signal ? ('信号 ' + run.signal) : (run.code ?? '?'),
+    ran: compiled
+  };
+}
+async function run(){
+  if (running) return;
+  const code = getCode();
+  if (!code.trim()) { setStatus('代码为空', 'err'); return; }
+  save();
+  running = true;
+  $('run').disabled = true;
+  $('spin').style.display = 'inline-block';
+  $('runTxt').textContent = '编译中…';
+  setStatus('正在云端编译运行…', 'busy');
+  $('exitSt').textContent = ''; $('timeSt').textContent = ''; $('judgeSt').textContent = '';
+  setPanel('out', '<span class="ph">⏳ 正在编译并运行，请稍候（通常 2~15 秒）…</span>', null);
+  setPanel('compile', null, null);
+  switchTab('out');
+
+  const lang = state.lang;
+  const stdin = $('stdin').value;
+  const compiler = $('compiler').value;
+  const t0 = performance.now();
+  let result = null, lastErr = null;
+
+  if (compiler) {
+    try { result = await viaWandbox(code, stdin, compiler, lang); }
+    catch(e){ lastErr = e; }
+  }
+  if (!result) {
+    if (compiler) setStatus('主线路失败，切换备用线路…', 'busy');
+    try { result = await viaPiston(code, stdin, lang); }
+    catch(e){ lastErr = e; }
+  }
+
+  const ms = Math.round(performance.now() - t0);
+  running = false;
+  $('run').disabled = false;
+  $('spin').style.display = 'none';
+  $('runTxt').textContent = '▶ 编译运行';
+
+  if (!result) {
+    setStatus('两条线路都不可用', 'err');
+    $('engineSt').textContent = '线路：连接失败';
+    setPanel('out',
+      '<span class="err">无法连接云端编译服务。</span>\n\n' +
+      '可能原因：\n· 当前网络无法访问 wandbox.org / emkc.org\n· 网络需要代理或稍后重试\n\n' +
+      '错误详情：' + esc(String(lastErr)), '失败', false);
+    return;
+  }
+
+  $('engineSt').textContent = '线路：' + result.engine;
+  $('timeSt').textContent = '耗时 ' + (ms/1000).toFixed(1) + ' s';
+  setPanel('compile', colorizeCompile(result.compileMsg), result.compiled ? 'OK' : '错误', result.compiled);
+
+  if (!result.compiled) {
+    setStatus('编译失败', 'err');
+    setPanel('out', '<span class="err">✘ 编译未通过，请查看「编译信息」标签。</span>', '编译错误', false);
+    switchTab('compile');
+    return;
+  }
+
+  let banner = '';
+  const prob = findProb(state.activeProblem);
+  if (prob && prob.expected) {
+    const pass = judge(prob.expected, result.stdout);
+    banner = pass
+      ? '<div class="judge ok">✓ 判题通过 · 「' + esc(prob.title) + '」输出与期望一致</div>'
+      : '<div class="judge bad">✗ 答案不一致 · 「' + esc(prob.title) + '」<span class="exp">期望输出：\n' + esc(prob.expected) + '</span></div>';
+    $('judgeSt').textContent = pass ? '判题：通过 ✓' : '判题：未通过 ✗';
+    setStatus(pass ? '运行完成，判题通过' : '运行完成，答案不一致', pass ? 'ok' : 'err');
+  } else {
+    const okExit = String(result.exit) === '0';
+    setStatus(okExit ? '运行完成' : '运行结束（非零退出）', okExit ? 'ok' : 'err');
+  }
+
+  const outHtml = banner + esc(result.stdout) + (result.stderr ? '<span class="err">' + esc(result.stderr) + '</span>' : '');
+  const okExit = String(result.exit) === '0';
+  $('exitSt').textContent = '退出码 ' + result.exit;
+  setPanel('out', outHtml, String(result.exit), okExit);
+  switchTab('out');
+}
+$('run').addEventListener('click', run);
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); }
+  if (e.key === 'Escape') { $('mask').classList.remove('open'); $('drawer').classList.remove('open'); }
+});
+setStatus('就绪', '');
+</script>
+</body>
+</html>
