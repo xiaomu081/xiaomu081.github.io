@@ -721,6 +721,78 @@ async function hashPass(salt, pass){
 }
 const rndSalt = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
+/* ================= 后端 API（题目提交/成绩上传） ================= */
+const API_FALLBACK = 'https://xiaomusite2026.loca.lt';
+let apiBaseCache = null, apiOnline = false;
+async function apiBase(){
+  if (apiBaseCache) return apiBaseCache;
+  try {
+    const doc = await ghRead('data/compiler-api.json');
+    if (doc && doc.json.url) { apiBaseCache = String(doc.json.url).replace(/\/$/, ''); return apiBaseCache; }
+  } catch(e){}
+  apiBaseCache = API_FALLBACK;
+  return apiBaseCache;
+}
+async function api(path, opts){
+  opts = opts || {};
+  const base = await apiBase();
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 20000);
+  try {
+    const headers = { 'Content-Type': 'application/json', 'bypass-tunnel-reminder': 'true' };
+    if (opts.token) headers['Authorization'] = 'Bearer ' + opts.token;
+    const r = await fetch(base + '/api/compiler' + path, {
+      method: opts.method || 'GET', headers,
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+      signal: ctrl.signal
+    });
+    let j = null; try { j = await r.json(); } catch(e){}
+    if (!r.ok || !j || j.ok === false) throw new Error((j && j.error) || ('HTTP ' + r.status));
+    return j;
+  } finally { clearTimeout(timer); }
+}
+async function checkApi(){
+  try { await api('/ping'); apiOnline = true; } catch(e){ apiOnline = false; }
+  return apiOnline;
+}
+async function attachApiToken(u, p){
+  try {
+    const j = await api('/login', { method: 'POST', body: { u, p } });
+    if (session && session.u === u) {
+      session.apiToken = j.token;
+      localStorage.setItem(SES_KEY, JSON.stringify(session));
+      loadMyResults();
+    }
+  } catch(e){}
+}
+
+/* ================= 判题成绩记录 ================= */
+const RES_KEY = 'xmcpp_results_v1';
+let myResults = {};
+try { myResults = JSON.parse(localStorage.getItem(RES_KEY) || '{}'); } catch(e){ myResults = {}; }
+const resKey = () => session ? session.u : '_guest';
+const getRes = () => myResults[resKey()] || {};
+function recordResult(pid, passed){
+  const k = resKey();
+  myResults[k] = myResults[k] || {};
+  const cur = myResults[k][pid] || { attempts: 0 };
+  myResults[k][pid] = { passed: !!passed, attempts: cur.attempts + 1, lastAt: Date.now() };
+  try { localStorage.setItem(RES_KEY, JSON.stringify(myResults)); } catch(e){}
+  if (session && session.apiToken)
+    api('/result', { method: 'POST', body: { pid, passed }, token: session.apiToken }).catch(() => {});
+  renderDrawer();
+}
+async function loadMyResults(){
+  if (session && session.apiToken) {
+    try {
+      const j = await api('/myresults', { token: session.apiToken });
+      myResults[resKey()] = j.results || {};
+      localStorage.setItem(RES_KEY, JSON.stringify(myResults));
+    } catch(e){}
+  }
+  renderDrawer();
+}
+
 /* ================= 账号 ================= */
 const SES_KEY = 'xmcpp_session';
 let session = null;
@@ -816,6 +888,7 @@ $('lGo').addEventListener('click', async () => {
       session = { u, role: 'admin' };
       localStorage.setItem(SES_KEY, JSON.stringify(session));
       await loadUsers();
+      attachApiToken(u, p);
       setMStatus('lStatus', 'ok', '博主账号已创建并登录');
     } else {
       const user = usersDoc.json.users.find(x => x.u === u);
@@ -824,6 +897,7 @@ $('lGo').addEventListener('click', async () => {
       if (ph !== user.ph) throw new Error('密码错误');
       session = { u: user.u, role: user.role };
       localStorage.setItem(SES_KEY, JSON.stringify(session));
+      attachApiToken(u, p);
       setMStatus('lStatus', 'ok', '登录成功');
     }
     updateUserBtn(); renderDrawer();
@@ -893,24 +967,30 @@ let localProblems = [];
 try { localProblems = JSON.parse(localStorage.getItem(PLS) || '[]'); } catch(e){ localProblems = []; }
 if (!Array.isArray(localProblems)) localProblems = [];
 let cloudProblems = [];
+let cloudPending = [];
 let cloudLoaded = false;
 function saveLocal(){ try { localStorage.setItem(PLS, JSON.stringify(localProblems)); } catch(e){} }
 async function loadCloud(){
   try {
     const doc = await ghRead('data/compiler-problems.json');
     cloudProblems = doc && Array.isArray(doc.json.problems) ? doc.json.problems : [];
+    cloudPending = doc && Array.isArray(doc.json.pending) ? doc.json.pending : [];
     cloudLoaded = true;
-  } catch(e){ cloudProblems = []; cloudLoaded = false; }
+  } catch(e){ cloudProblems = []; cloudPending = []; cloudLoaded = false; }
   renderDrawer();
 }
-const findProb = id => cloudProblems.find(p => p.id === id) || localProblems.find(p => p.id === id);
+const findProb = id => cloudProblems.find(p => p.id === id) || cloudPending.find(p => p.id === id) || localProblems.find(p => p.id === id);
 const isCloud = id => cloudProblems.some(p => p.id === id);
+const isPending = id => cloudPending.some(p => p.id === id);
+const mySubs = () => session ? cloudPending.filter(p => p.author === session.u) : [];
 
 let detailId = null;
 function probItemHtml(p, cloud){
+  const r = getRes()[p.id];
+  const resTag = r ? (r.passed ? '<span class="tag">已通过</span>' : '<span class="tag" style="color:var(--err);border-color:#6b2f38">未通过</span>') : '';
   return '<div class="prob-item' + (p.id === state.activeProblem ? ' active' : '') + '" data-id="' + esc(p.id) + '">' +
     '<div class="t">' + (p.id === state.activeProblem ? '<span class="tag">当前</span>' : '') +
-    (cloud ? '<span class="tag cloud">共享</span>' : '') + esc(p.title) + '</div>' +
+    (cloud ? '<span class="tag cloud">共享</span>' : '') + resTag + esc(p.title) + '</div>' +
     '<div class="m">' + esc(p.note || (p.desc || '').slice(0, 60) || '（无描述）') + '</div></div>';
 }
 function bindItems(body){
@@ -919,7 +999,9 @@ function bindItems(body){
 }
 function renderDrawer(){
   const total = cloudProblems.length + localProblems.length;
-  $('probCnt').textContent = total ? '共 ' + total + ' 题' : '';
+  const res = getRes();
+  const passedCnt = cloudProblems.filter(p => res[p.id] && res[p.id].passed).length;
+  $('probCnt').textContent = total ? '共 ' + total + ' 题 · 已通过 ' + passedCnt : '';
   const body = $('drawerBody');
   if (detailId && findProb(detailId)) { renderDetail(findProb(detailId)); return; }
   detailId = null;
@@ -931,27 +1013,45 @@ function renderDrawer(){
   else if (!cloudProblems.length) html += '<div class="prob-empty">共享题库还是空的。' + (isAdmin() ? '点右上「＋ 共享题目」添加。' : '等博主添加题目。') + '</div>';
   else html += cloudProblems.map(p => probItemHtml(p, true)).join('');
 
+  if (isLogged()) {
+    const subs = mySubs();
+    const pendCnt = cloudPending.filter(p => p.status === 'pending').length;
+    html += '<div class="sec-head">📤 我的提交（博主审核后进入共享题库）<span class="sp">' +
+      '<button class="btn-mini" id="addSubmit">＋ 提交题目</button>' +
+      (isAdmin() && pendCnt ? '<a class="btn-mini" href="https://xiaomu081.github.io/cpp-admin.html" style="text-decoration:none">待审 ' + pendCnt + ' →</a>' : '') +
+      '</span></div>';
+    if (!subs.length) html += '<div class="prob-empty">还没有提交。点「＋ 提交题目」，博主通过后所有人就能做你的题。</div>';
+    else html += subs.map(p =>
+      '<div class="prob-item" data-id="' + esc(p.id) + '">' +
+        '<div class="t">' + (p.status === 'pending' ? '<span class="tag cloud">待审核</span>' : '<span class="tag" style="color:var(--err);border-color:#6b2f38">已驳回</span>') + esc(p.title) + '</div>' +
+        '<div class="m">' + esc(p.note || (p.desc || '').slice(0, 60) || '（无描述）') + '</div></div>'
+    ).join('');
+  }
+
   html += '<div class="sec-head">💾 我的题库（本机保存）<span class="sp">' +
     (isLogged() ? '<button class="btn-mini" id="addLocal">＋ 本地题目</button><button class="btn-mini" id="expProb">导出</button><button class="btn-mini" id="impProb">导入</button>' : '') +
     '</span></div>';
-  if (!isLogged()) html += '<div class="prob-empty">🔒 登录后才能添加和管理本地题目。<br>点顶栏「👤 登录」，账号找博主开通。</div>';
+  if (!isLogged()) html += '<div class="prob-empty">🔒 登录后才能添加题目。<br>点顶栏「👤 登录」，账号找博主开通。</div>';
   else if (!localProblems.length) html += '<div class="prob-empty">还没有本地题目，点「＋ 本地题目」添加。</div>';
   else html += localProblems.map(p => probItemHtml(p, false)).join('');
 
   body.innerHTML = html;
   bindItems(body);
   const ac = $('addCloud'); if (ac) ac.addEventListener('click', () => openProbModal(null, 'cloud'));
+  const as = $('addSubmit'); if (as) as.addEventListener('click', () => openProbModal(null, 'submit'));
   const al = $('addLocal'); if (al) al.addEventListener('click', () => openProbModal(null, 'local'));
   const ex = $('expProb'); if (ex) ex.addEventListener('click', exportLocal);
   const im = $('impProb'); if (im) im.addEventListener('click', () => $('impFile').click());
 }
 function renderDetail(p){
   const cloud = isCloud(p.id);
-  const canEdit = cloud ? isAdmin() : isLogged();
+  const pending = isPending(p.id);
+  const canEdit = pending ? false : (cloud ? isAdmin() : isLogged());
   const body = $('drawerBody');
   body.innerHTML =
     '<div class="detail">' +
-      '<h4>' + (cloud ? '☁ ' : '💾 ') + esc(p.title) + '</h4>' +
+      '<h4>' + (pending ? '📤 ' : cloud ? '☁ ' : '💾 ') + esc(p.title) + '</h4>' +
+      (pending ? '<div class="sec">审核状态</div><div class="desc">' + (p.status === 'pending' ? '⏳ 待审核 —— 博主通过后进入共享题库。' : '✗ 已驳回 —— 可修改后重新提交。') + '</div>' : '') +
       (p.note ? '<div class="sec">备注 / 限制</div><div class="desc">' + esc(p.note) + '</div>' : '') +
       (p.desc ? '<div class="sec">题目描述</div><div class="desc">' + esc(p.desc) + '</div>' : '') +
       (p.stdin ? '<div class="sec">样例输入</div><pre>' + esc(p.stdin) + '</pre>' : '') +
@@ -961,7 +1061,7 @@ function renderDetail(p){
         (canEdit ? '<button class="btn-mini" id="dEdit">编辑</button><button class="btn-mini danger" id="dDel">删除</button>' : '') +
         '<button class="btn-mini" id="dBack">← 返回列表</button>' +
       '</div>' +
-      (!canEdit ? '<div class="hint" style="margin-top:10px">' + (cloud ? '共享题目只有博主能编辑。' : '登录后可编辑本地题目。') + '</div>' : '') +
+      (!canEdit ? '<div class="hint" style="margin-top:10px">' + (pending ? '提交审核中的题目暂不能编辑。' : cloud ? '共享题目只有博主能编辑。' : '登录后可编辑本地题目。') + '</div>' : '') +
     '</div>';
   $('dLoad').addEventListener('click', () => {
     if (p.stdin !== undefined) $('stdin').value = p.stdin;
@@ -1010,9 +1110,11 @@ function openProbModal(p, target){
   if (target === 'cloud' && !isAdmin()) { alert('共享题库只有博主能维护'); return; }
   editingId = p ? p.id : null;
   editTarget = target;
-  $('modalTitle').textContent = (p ? '编辑' : '添加') + (target === 'cloud' ? '共享题目' : '本地题目');
+  $('modalTitle').textContent = (p ? '编辑' : '添加') + (target === 'cloud' ? '共享题目' : target === 'submit' ? '提交题目' : '本地题目');
   $('modalSub').textContent = target === 'cloud'
     ? '保存到仓库 data/compiler-problems.json，所有访客都能看到并作答。'
+    : target === 'submit'
+    ? '提交后进入「待审核」，博主在管理后台点「通过」后，所有访客就能做这道题。'
     : '保存在本机浏览器，仅自己可见，可导出备份。';
   $('pTitle').value = p ? p.title : '';
   $('pDesc').value = p ? (p.desc || '') : '';
@@ -1031,6 +1133,16 @@ $('pSave').addEventListener('click', async () => {
   const data = { title, desc: $('pDesc').value, stdin: $('pStdin').value, expected: $('pExpect').value, note: $('pNote').value.trim() };
   $('pSave').disabled = true;
   try {
+    if (editTarget === 'submit') {
+      if (!session.apiToken) throw new Error('后端服务暂不可用，无法提交审核（可先存为本地题目）');
+      await api('/submit', { method: 'POST', body: data, token: session.apiToken });
+      await loadCloud();
+      $('mask').classList.remove('open');
+      detailId = null; renderDrawer();
+      setStatus('题目已提交，等待博主审核', 'ok');
+      $('pSave').disabled = false;
+      return;
+    }
     if (editTarget === 'cloud') {
       let list = cloudProblems.slice();
       if (editingId) {
@@ -1205,6 +1317,8 @@ updateChip();
 renderDrawer();
 loadUsers().then(() => { updateUserBtn(); renderDrawer(); });
 loadCloud();
+checkApi().then(() => renderDrawer());
+loadMyResults();
 
 /* ================= 示例 / 工具按钮 ================= */
 $('sample').addEventListener('change', e => {
@@ -1411,6 +1525,7 @@ async function run(){
   const prob = findProb(state.activeProblem);
   if (prob && prob.expected) {
     const pass = judge(prob.expected, result.stdout);
+    recordResult(prob.id, pass);
     banner = pass
       ? '<div class="judge ok">✓ 判题通过 · 「' + esc(prob.title) + '」输出与期望一致</div>'
       : '<div class="judge bad">✗ 答案不一致 · 「' + esc(prob.title) + '」<span class="exp">期望输出：\n' + esc(prob.expected) + '</span></div>';
