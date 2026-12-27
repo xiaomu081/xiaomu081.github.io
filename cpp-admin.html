@@ -193,6 +193,8 @@
           <div style="margin-top:12px"><button class="btn btn-acc" id="nAdd">创建账号</button></div>
         </div>
         <div class="panel">
+          <h3 style="margin-top:22px">⏳ 待审入队申请 <span id="jCnt" style="color:var(--dim);font-weight:400;font-size:12px"></span></h3>
+          <div id="jList" style="margin-top:8px"></div>
           <h3>现有账号 <span id="uCnt" style="color:var(--dim);font-weight:400;font-size:12px"></span></h3>
           <table>
             <thead><tr><th>用户名</th><th>角色</th><th>创建时间</th><th style="text-align:right">操作</th></tr></thead>
@@ -364,12 +366,13 @@ const rndSalt = () => Math.random().toString(36).slice(2, 10) + Date.now().toStr
 /* ===== 状态 ===== */
 let session = null;
 try { session = JSON.parse(localStorage.getItem(SES_KEY) || 'null'); } catch(e){}
-let usersDoc = null, problemsDoc = null, resultsDoc = null, bootMode = false;
+let usersDoc = null, problemsDoc = null, resultsDoc = null, joinsDoc = null, bootMode = false;
 
 async function loadAll(){
   try { usersDoc = await ghRead('data/compiler-users.json'); } catch(e){ usersDoc = null; }
   try { problemsDoc = await ghRead('data/compiler-problems.json'); } catch(e){ problemsDoc = null; }
   try { resultsDoc = await ghRead('data/compiler-results.json'); } catch(e){ resultsDoc = null; }
+  try { joinsDoc = await ghRead('data/compiler-joins.json'); } catch(e){ joinsDoc = null; }
   bootMode = !usersDoc || !Array.isArray(usersDoc.json.users) || !usersDoc.json.users.length;
   if (session && !bootMode) {
     const u = usersDoc.json.users.find(x => x.u === session.u);
@@ -400,7 +403,7 @@ function route(){
     $('gBoot').style.display = 'none';
     $('gGo').textContent = '登录';
   }
-  if (isAdmin) { renderAccounts(); renderProblems(); renderReview(); renderSettings(); }
+  if (isAdmin) { renderAccounts(); renderJoins(); renderProblems(); renderReview(); renderSettings(); }
 }
 
 /* ===== 登录 ===== */
@@ -709,6 +712,46 @@ document.addEventListener('keydown', e => {
   await loadAll();
   route();
 })();
+
+/* ===== 入队申请（只有博主能批准，通过即开通账号） ===== */
+function renderJoins(){
+  const all = (joinsDoc && joinsDoc.json && joinsDoc.json.joins) || [];
+  const pend = all.filter(x => x.status === 'pending');
+  $('jCnt').textContent = pend.length ? '待审 ' + pend.length + ' 条' : '暂无待审申请';
+  $('jList').innerHTML = pend.length ? pend.map(x =>
+    '<div style="display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;flex-wrap:wrap">' +
+      '<b>' + esc(x.u) + '</b>' +
+      '<span style="color:var(--dim);font-size:11.5px">' + fmtDate(x.at) + '</span>' +
+      (x.note ? '<span style="color:var(--dim);font-size:12px;flex:1;min-width:120px">「' + esc(x.note) + '」</span>' : '<span style="flex:1"></span>') +
+      '<button class="btn-mini" data-jact="approve" data-id="' + esc(x.id) + '">通过并开通</button>' +
+      '<button class="btn-mini danger" data-jact="reject" data-id="' + esc(x.id) + '">驳回</button>' +
+    '</div>'
+  ).join('') : '<div style="color:#44546a;font-size:12.5px;padding:6px 2px">暂时没有人申请。访客在编译器/题库/训练页点「👥 加入团队」就能提交申请。</div>';
+  $('jList').querySelectorAll('button[data-jact]').forEach(b => b.addEventListener('click', () => joinAction(b.dataset.jact, b.dataset.id)));
+}
+async function joinAction(action, id){
+  const all = (joinsDoc && joinsDoc.json && joinsDoc.json.joins) || [];
+  const item = all.find(x => x.id === id);
+  if (!item) return;
+  if (action === 'approve') {
+    if (!confirm('通过「' + item.u + '」的入队申请，并给他开通账号？')) return;
+    try {
+      const list = users().concat([{ u: item.u, salt: item.salt, ph: item.ph, role: 'user', created: Date.now() }]);
+      const joins = all.map(x => x.id === id ? Object.assign({}, x, { status: 'approved', by: session.u, reviewedAt: Date.now() }) : x);
+      await ghWrite('data/compiler-joins.json', { updated: new Date().toISOString(), joins: joins }, 'compiler: 通过入队申请 ' + item.u);
+      await ghWrite('data/compiler-users.json', { updated: new Date().toISOString(), users: list }, 'compiler: 入队开通账号 ' + item.u);
+      await loadAll(); renderAccounts(); renderJoins();
+      toast('已通过「' + item.u + '」，账号已开通');
+    } catch(e){ toast('失败：' + e.message); }
+  } else {
+    try {
+      const joins = all.map(x => x.id === id ? Object.assign({}, x, { status: 'rejected', by: session.u, reviewedAt: Date.now() }) : x);
+      await ghWrite('data/compiler-joins.json', { updated: new Date().toISOString(), joins: joins }, 'compiler: 驳回入队申请 ' + item.u);
+      await loadAll(); renderJoins();
+      toast('已驳回「' + item.u + '」');
+    } catch(e){ toast('失败：' + e.message); }
+  }
+}
 </script>
 </body>
 </html>
