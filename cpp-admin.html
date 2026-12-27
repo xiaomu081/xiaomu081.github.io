@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>管理后台 · 小木在线编译器</title>
+<link rel="icon" href="data:,">
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#11161d; --panel2:#161d26; --line:#232c38;
+    --txt:#dbe4ee; --dim:#8494a7; --acc:#41d98d; --acc2:#2bb673;
+    --err:#ff6b6b; --warn:#ffc857; --blue:#5aa9ff;
+    --mono:Consolas,"Courier New",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--bg);color:var(--txt);font-family:"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;display:flex;flex-direction:column}
+  a{color:inherit;text-decoration:none}
+  header{
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 20px;
+    background:linear-gradient(180deg,#121a23,#0e141b);border-bottom:1px solid var(--line);
+  }
+  .logo{display:flex;align-items:center;gap:10px}
+  .logo .mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--acc),#1f9d63);
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:#06130c;
+    box-shadow:0 0 14px rgba(65,217,141,.35)}
+  .logo .t1{font-size:16px;font-weight:700}
+  .logo .t2{font-size:11px;color:var(--dim);margin-top:1px}
+  .hsp{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .uchip{font-size:12.5px;color:var(--acc);border:1px solid #1f5c3d;border-radius:14px;padding:4px 12px}
+  .btn{border:none;border-radius:9px;padding:8px 16px;font-size:13px;font-weight:700;cursor:pointer;
+    display:inline-flex;align-items:center;gap:6px;transition:transform .06s,filter .15s;font-family:inherit}
+  .btn:active{transform:scale(.97)}
+  .btn:disabled{filter:grayscale(.6) brightness(.7);cursor:wait}
+  .btn-acc{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#06130c}
+  .btn-acc:hover{filter:brightness(1.08)}
+  .btn-ghost{background:var(--panel2);color:var(--dim);border:1px solid var(--line);font-weight:500}
+  .btn-ghost:hover{color:var(--txt);border-color:var(--acc2)}
+  .btn-danger{background:#2c1a1e;color:var(--err);border:1px solid #6b2f38;font-weight:500}
+  .btn-danger:hover{filter:brightness(1.2)}
+  .btn-mini{background:var(--panel2);color:var(--dim);border:1px solid var(--line);border-radius:6px;font-size:11.5px;padding:4px 10px;cursor:pointer;font-family:inherit}
+  .btn-mini:hover{color:var(--txt);border-color:var(--acc2)}
+  .btn-mini.danger:hover{color:var(--err);border-color:var(--err)}
+  main{flex:1;display:flex;min-height:0}
+  /* 登录 / 拒绝 */
+  .gate{flex:1;display:flex;align-items:center;justify-content:center;padding:24px}
+  .gate .box{width:min(420px,94vw);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:26px}
+  .gate h2{font-size:18px;margin-bottom:6px}
+  .gate .sub{font-size:12.5px;color:var(--dim);line-height:1.7;margin-bottom:14px}
+  label{display:block;font-size:12px;color:var(--dim);margin:10px 0 4px}
+  input[type=text],input[type=password],textarea,select{
+    width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;
+    color:var(--txt);padding:9px 11px;font-size:13px;outline:none;font-family:inherit}
+  textarea{font-family:var(--mono);font-size:12.5px;resize:vertical}
+  input:focus,textarea:focus,select:focus{border-color:var(--acc2)}
+  .hint{font-size:11px;color:#44546a;margin-top:8px;line-height:1.6}
+  .status{font-size:12.5px;padding:8px 12px;border-radius:8px;margin-top:12px;display:none}
+  .status.ok{display:block;background:#12291d;color:var(--acc);border:1px solid #1f5c3d}
+  .status.err{display:block;background:#2c1a1e;color:var(--err);border:1px solid #6b2f38}
+  /* 后台布局 */
+  .dash{flex:1;display:flex;min-height:0}
+  nav.side{width:190px;flex:none;background:var(--panel);border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:4px}
+  nav.side .nv{padding:10px 14px;border-radius:9px;font-size:13.5px;color:var(--dim);cursor:pointer;user-select:none}
+  nav.side .nv:hover{background:var(--panel2);color:var(--txt)}
+  nav.side .nv.on{background:#12291d;color:var(--acc);font-weight:700}
+  nav.side .foot{margin-top:auto;font-size:11px;color:#44546a;padding:10px 14px;line-height:1.7}
+  .content{flex:1;overflow:auto;padding:22px 26px;min-width:0}
+  .content h1{font-size:20px;margin-bottom:4px}
+  .content .desc{font-size:12.5px;color:var(--dim);margin-bottom:18px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+  .panel h3{font-size:14px;margin-bottom:12px}
+  .row3{display:grid;grid-template-columns:1fr 1fr 160px;gap:10px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;font-size:11.5px;color:var(--dim);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
+  td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:var(--panel2)}
+  .role{font-size:10.5px;border-radius:8px;padding:2px 8px;white-space:nowrap}
+  .role.admin{color:var(--acc);border:1px solid #1f5c3d}
+  .role.user{color:var(--blue);border:1px solid #2b4a6b}
+  .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  .toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .toolbar input[type=text]{width:240px}
+  .toolbar .cnt{font-size:12px;color:var(--dim)}
+  .toolbar .sp{margin-left:auto;display:flex;gap:8px}
+  .pcard{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;background:var(--panel2)}
+  .pcard .t{font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .pcard .t .tag{font-size:10px;border-radius:8px;padding:1px 7px;color:var(--acc);border:1px solid #1f5c3d}
+  .pcard .t .tag.no{color:var(--warn);border-color:#6b5a2f}
+  .pcard .m{font-size:12px;color:var(--dim);margin-top:5px;line-height:1.6;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .pcard .b{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:11px;color:#44546a;flex-wrap:wrap}
+  .pcard .b .sp{margin-left:auto;display:flex;gap:6px}
+  .empty{padding:30px;text-align:center;color:#44546a;font-size:13px;line-height:1.9}
+  .kv{display:grid;grid-template-columns:140px 1fr;gap:8px;font-size:13px}
+  .kv .k{color:var(--dim)}
+  /* 弹窗 */
+  .mask{position:fixed;inset:0;background:rgba(4,8,12,.66);display:none;align-items:center;justify-content:center;z-index:50}
+  .mask.open{display:flex}
+  .modal{width:min(600px,94vw);max-height:88vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;box-shadow:0 12px 50px rgba(0,0,0,.6)}
+  .modal h3{font-size:16px;margin-bottom:4px}
+  .modal .sub{font-size:12px;color:var(--dim);margin-bottom:10px}
+  .modal .foot{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);z-index:60;background:#1b2333;border:1px solid var(--line);
+    padding:10px 18px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:.25s}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media (max-width:760px){
+    main{flex-direction:column}
+    nav.side{width:100%;flex-direction:row;border-right:none;border-bottom:1px solid var(--line);padding:8px}
+    nav.side .nv{padding:8px 12px;font-size:12.5px}
+    nav.side .foot{display:none}
+    .content{padding:16px}
+    .row3,.row2{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="mark">木</div>
+    <div>
+      <div class="t1">小木在线编译器 · 管理后台</div>
+      <div class="t2">账号管理 · 共享题库 · 仅博主可见</div>
+    </div>
+  </div>
+  <div class="hsp">
+    <a class="btn btn-ghost" href="/cpp.html">← 返回编译器</a>
+    <span class="uchip" id="uChip" style="display:none"></span>
+    <button class="btn btn-ghost" id="logoutBtn" style="display:none">退出登录</button>
+  </div>
+</header>
+
+<main>
+  <!-- 登录 -->
+  <div class="gate" id="gateLogin">
+    <div class="box">
+      <h2 id="gTitle">博主登录</h2>
+      <div class="sub" id="gSub">管理后台仅博主可用。用编译器页面创建的博主账号登录。</div>
+      <label>用户名</label>
+      <input type="text" id="gUser" autocomplete="username">
+      <label>密码</label>
+      <input type="password" id="gPass" autocomplete="current-password">
+      <div id="gBoot" style="display:none">
+        <label>确认密码</label>
+        <input type="password" id="gPass2">
+        <label>GitHub Token（初始化博主需要，仅保存在本机浏览器）</label>
+        <input type="password" id="gToken" placeholder="github_pat_… 或 ghp_…">
+        <div class="hint">仓库还没有账号，这里可以直接初始化博主账号。</div>
+      </div>
+      <div class="status" id="gStatus"></div>
+      <div style="margin-top:16px;display:flex;gap:10px">
+        <button class="btn btn-acc" id="gGo" style="flex:1;justify-content:center">登录</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 无权限 -->
+  <div class="gate" id="gateDenied" style="display:none">
+    <div class="box">
+      <h2>需要博主权限</h2>
+      <div class="sub">当前账号不是博主，无法进入管理后台。请退出后用博主账号登录，或返回编译器。</div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-ghost" id="dLogout" style="flex:1;justify-content:center">退出登录</button>
+        <a class="btn btn-acc" href="/cpp.html" style="flex:1;justify-content:center">返回编译器</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 后台 -->
+  <div class="dash" id="dash" style="display:none">
+    <nav class="side">
+      <div class="nv on" data-p="acct">👥 账号管理</div>
+      <div class="nv" data-p="prob">📚 共享题库</div>
+      <div class="nv" data-p="set">⚙ 设置</div>
+      <div class="foot">数据保存在 GitHub 仓库<br>data/compiler-*.json<br>修改约 1 分钟内生效</div>
+    </nav>
+    <div class="content">
+      <!-- 账号 -->
+      <section id="p-acct">
+        <h1>账号管理</h1>
+        <div class="desc">给用户开账号、重置密码、调整角色。账号数据：data/compiler-users.json</div>
+        <div class="panel">
+          <h3>＋ 创建账号</h3>
+          <div class="row3">
+            <div><label>用户名（2~20 位）</label><input type="text" id="nUser" placeholder="例如：xiaoming"></div>
+            <div><label>初始密码（至少 4 位）</label><input type="text" id="nPass" placeholder="告诉对方即可"></div>
+            <div><label>角色</label><select id="nRole"><option value="user">普通用户</option><option value="admin">博主</option></select></div>
+          </div>
+          <div class="status" id="nStatus"></div>
+          <div style="margin-top:12px"><button class="btn btn-acc" id="nAdd">创建账号</button></div>
+        </div>
+        <div class="panel">
+          <h3>现有账号 <span id="uCnt" style="color:var(--dim);font-weight:400;font-size:12px"></span></h3>
+          <table>
+            <thead><tr><th>用户名</th><th>角色</th><th>创建时间</th><th style="text-align:right">操作</th></tr></thead>
+            <tbody id="uBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 题库 -->
+      <section id="p-prob" style="display:none">
+        <h1>共享题库</h1>
+        <div class="desc">所有访客可见可做的题目。数据：data/compiler-problems.json</div>
+        <div class="toolbar">
+          <input type="text" id="pSearch" placeholder="🔍 搜索标题 / 描述 / 备注">
+          <span class="cnt" id="pCnt"></span>
+          <span class="sp">
+            <button class="btn btn-ghost" id="pExport">导出 JSON</button>
+            <button class="btn btn-acc" id="pAdd">＋ 新增题目</button>
+          </span>
+        </div>
+        <div id="pList"></div>
+      </section>
+
+      <!-- 设置 -->
+      <section id="p-set" style="display:none">
+        <h1>设置</h1>
+        <div class="desc">写入仓库所需的凭据与数据概览。</div>
+        <div class="panel">
+          <h3>GitHub Token</h3>
+          <div class="hint" style="margin:0 0 8px">用于把账号和题库写进仓库，只保存在本机浏览器（localStorage），不会进入页面代码。需要 repo 权限。</div>
+          <input type="password" id="sToken" placeholder="github_pat_… 或 ghp_…">
+          <div style="margin-top:12px;display:flex;gap:10px">
+            <button class="btn btn-acc" id="sSave">保存 Token</button>
+            <button class="btn btn-ghost" id="sTest">测试连接</button>
+          </div>
+          <div class="status" id="sStatus"></div>
+        </div>
+        <div class="panel">
+          <h3>数据概览</h3>
+          <div class="kv" id="sInfo"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<!-- 题目编辑弹窗 -->
+<div class="mask" id="pMask">
+  <div class="modal">
+    <h3 id="pmTitle">新增题目</h3>
+    <div class="sub">保存到共享题库，所有访客可见。</div>
+    <label>题目标题 *</label>
+    <input type="text" id="pmT" placeholder="例如：A+B 问题">
+    <label>题目描述</label>
+    <textarea id="pmD" rows="6" placeholder="输入输出要求、数据范围……"></textarea>
+    <div class="row2">
+      <div><label>样例输入</label><textarea id="pmI" rows="4"></textarea></div>
+      <div><label>期望输出（填了才自动判题）</label><textarea id="pmE" rows="4"></textarea></div>
+    </div>
+    <label>备注 / 限制</label>
+    <input type="text" id="pmN" placeholder="时间 1s · 内存 256MB · 来源">
+    <div class="status" id="pmStatus"></div>
+    <div class="foot">
+      <button class="btn btn-ghost" id="pmCancel">取消</button>
+      <button class="btn btn-acc" id="pmSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 重置密码弹窗 -->
+<div class="mask" id="rMask">
+  <div class="modal" style="width:min(400px,94vw)">
+    <h3>重置密码</h3>
+    <div class="sub" id="rSub"></div>
+    <label>新密码（至少 4 位）</label>
+    <input type="text" id="rPass">
+    <div class="status" id="rStatus"></div>
+    <div class="foot">
+      <button class="btn btn-ghost" id="rCancel">取消</button>
+      <button class="btn btn-acc" id="rSave">重置</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2400); }
+function setStatus(id, type, msg){ const el = $(id); el.className = 'status ' + type; el.textContent = msg; }
+function fmtDate(ts){ if (!ts) return '—'; const d = new Date(ts); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+
+/* ===== 仓库数据层 ===== */
+const REPO = 'xiaomu081/xiaomu081.github.io';
+const GH_API = 'https://api.github.com/repos/' + REPO + '/contents/';
+const TOK_KEY = 'xmcpp_gh_token';
+const SES_KEY = 'xmcpp_session';
+const getToken = () => (localStorage.getItem(TOK_KEY) || '').trim();
+function b64utf8(str){
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+function unb64utf8(b64){
+  const bin = atob(b64.replace(/\s/g, ''));
+  return new TextDecoder('utf-8').decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+}
+async function ghRead(path){
+  const r = await fetch(GH_API + path + '?t=' + Date.now(), { headers: { 'Accept': 'application/vnd.github+json' }, cache: 'no-store' });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('读取 ' + path + ' 失败：HTTP ' + r.status);
+  const j = await r.json();
+  return { sha: j.sha, json: JSON.parse(unb64utf8(j.content)) };
+}
+async function ghWrite(path, obj, msg){
+  const tok = getToken();
+  if (!tok) throw new Error('请先在「设置」里填写 GitHub Token');
+  const doPut = async sha => {
+    const body = { message: msg, content: b64utf8(JSON.stringify(obj, null, 2)), branch: 'main' };
+    if (sha) body.sha = sha;
+    const r = await fetch(GH_API + path, {
+      method: 'PUT',
+      headers: { 'Accept': 'application/vnd.github+json', 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    if (r.status === 409) return 'conflict';
+    if (!r.ok) {
+      let m = 'HTTP ' + r.status;
+      try { const j = await r.json(); if (j.message) m = j.message; } catch(e){}
+      if (/Bad credentials/i.test(m)) throw new Error('Token 无效或已过期，请到「设置」重新填写');
+      throw new Error('写入失败：' + m);
+    }
+    return 'ok';
+  };
+  const cur = await ghRead(path);
+  let res = await doPut(cur && cur.sha);
+  if (res === 'conflict') {
+    const cur2 = await ghRead(path);
+    res = await doPut(cur2 && cur2.sha);
+    if (res === 'conflict') throw new Error('写入冲突，请重试');
+  }
+}
+async function hashPass(salt, pass){
+  const s = salt + ':' + pass;
+  if (window.crypto && crypto.subtle) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  let h1 = 0x811c9dc5, h2 = 0x01000193;
+  for (let i = 0; i < s.length; i++) { h1 = Math.imul(h1 ^ s.charCodeAt(i), 16777619) >>> 0; h2 = Math.imul(h2 + s.charCodeAt(i), 2654435761) >>> 0; }
+  return 'f' + h1.toString(16) + h2.toString(16);
+}
+const rndSalt = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+
+/* ===== 状态 ===== */
+let session = null;
+try { session = JSON.parse(localStorage.getItem(SES_KEY) || 'null'); } catch(e){}
+let usersDoc = null, problemsDoc = null, bootMode = false;
+
+async function loadAll(){
+  try { usersDoc = await ghRead('data/compiler-users.json'); } catch(e){ usersDoc = null; }
+  try { problemsDoc = await ghRead('data/compiler-problems.json'); } catch(e){ problemsDoc = null; }
+  bootMode = !usersDoc || !Array.isArray(usersDoc.json.users) || !usersDoc.json.users.length;
+  if (session && !bootMode) {
+    const u = usersDoc.json.users.find(x => x.u === session.u);
+    if (!u) { session = null; localStorage.removeItem(SES_KEY); }
+    else { session.role = u.role; localStorage.setItem(SES_KEY, JSON.stringify(session)); }
+  }
+}
+const users = () => (usersDoc && usersDoc.json.users) || [];
+const problems = () => (problemsDoc && problemsDoc.json.problems) || [];
+
+function route(){
+  const isAdmin = session && session.role === 'admin';
+  $('gateLogin').style.display = (!session || bootMode) ? 'flex' : 'none';
+  $('gateDenied').style.display = (session && !bootMode && !isAdmin) ? 'flex' : 'none';
+  $('dash').style.display = isAdmin ? 'flex' : 'none';
+  $('uChip').style.display = session ? '' : 'none';
+  $('logoutBtn').style.display = session ? '' : 'none';
+  if (session) $('uChip').textContent = '👤 ' + session.u + (session.role === 'admin' ? '（博主）' : '');
+  if (bootMode) {
+    $('gTitle').textContent = '初始化博主账号';
+    $('gSub').textContent = '仓库还没有账号。设置博主用户名和密码，创建后即可管理后台。';
+    $('gBoot').style.display = 'block';
+    $('gGo').textContent = '创建博主账号';
+  } else {
+    $('gTitle').textContent = '博主登录';
+    $('gSub').textContent = '管理后台仅博主可用。用编译器页面创建的博主账号登录。';
+    $('gBoot').style.display = 'none';
+    $('gGo').textContent = '登录';
+  }
+  if (isAdmin) { renderAccounts(); renderProblems(); renderSettings(); }
+}
+
+/* ===== 登录 ===== */
+$('gGo').addEventListener('click', async () => {
+  const u = $('gUser').value.trim(), p = $('gPass').value;
+  if (!u || !p) { setStatus('gStatus', 'err', '请输入用户名和密码'); return; }
+  $('gGo').disabled = true;
+  try {
+    if (bootMode) {
+      const p2 = $('gPass2').value, tok = $('gToken').value.trim();
+      if (p.length < 4) throw new Error('密码至少 4 位');
+      if (p !== p2) throw new Error('两次密码不一致');
+      if (!tok) throw new Error('请填写 GitHub Token');
+      localStorage.setItem(TOK_KEY, tok);
+      const salt = rndSalt();
+      await ghWrite('data/compiler-users.json', {
+        updated: new Date().toISOString(),
+        users: [{ u, salt, ph: await hashPass(salt, p), role: 'admin', created: Date.now() }]
+      }, 'compiler: 初始化博主账号 ' + u);
+      session = { u, role: 'admin' };
+    } else {
+      const user = users().find(x => x.u === u);
+      if (!user) throw new Error('账号不存在');
+      if (await hashPass(user.salt, p) !== user.ph) throw new Error('密码错误');
+      if (user.role !== 'admin') throw new Error('该账号不是博主，无法进入管理后台');
+      session = { u: user.u, role: user.role };
+    }
+    localStorage.setItem(SES_KEY, JSON.stringify(session));
+    await loadAll();
+    route();
+    toast('登录成功');
+  } catch(e){ setStatus('gStatus', 'err', e.message); }
+  $('gGo').disabled = false;
+});
+$('gPass').addEventListener('keydown', e => { if (e.key === 'Enter') $('gGo').click(); });
+function doLogout(){ session = null; localStorage.removeItem(SES_KEY); route(); }
+$('logoutBtn').addEventListener('click', doLogout);
+$('dLogout').addEventListener('click', doLogout);
+
+/* ===== 侧栏切换 ===== */
+document.querySelectorAll('nav.side .nv').forEach(n => n.addEventListener('click', () => {
+  document.querySelectorAll('nav.side .nv').forEach(x => x.classList.remove('on'));
+  n.classList.add('on');
+  ['acct','prob','set'].forEach(k => $('p-' + k).style.display = k === n.dataset.p ? '' : 'none');
+}));
+
+/* ===== 账号管理 ===== */
+function renderAccounts(){
+  const list = users();
+  $('uCnt').textContent = '共 ' + list.length + ' 个';
+  $('uBody').innerHTML = list.length ? list.map(x =>
+    '<tr><td><b>' + esc(x.u) + '</b>' + (x.u === session.u ? ' <span style="font-size:10.5px;color:var(--dim)">（当前）</span>' : '') + '</td>' +
+    '<td><span class="role ' + (x.role === 'admin' ? 'admin' : 'user') + '">' + (x.role === 'admin' ? '博主' : '用户') + '</span></td>' +
+    '<td style="color:var(--dim)">' + fmtDate(x.created) + '</td>' +
+    '<td><div class="acts">' +
+      '<button class="btn-mini" data-act="reset" data-u="' + esc(x.u) + '">重置密码</button>' +
+      (x.u !== session.u ? '<button class="btn-mini" data-act="role" data-u="' + esc(x.u) + '">' + (x.role === 'admin' ? '降为用户' : '设为博主') + '</button>' +
+      '<button class="btn-mini danger" data-act="del" data-u="' + esc(x.u) + '">删除</button>' : '') +
+    '</div></td></tr>'
+  ).join('') : '<tr><td colspan="4" style="color:#44546a;text-align:center;padding:20px">暂无账号</td></tr>';
+  $('uBody').querySelectorAll('button[data-act]').forEach(b => b.addEventListener('click', () => acctAction(b.dataset.act, b.dataset.u)));
+}
+async function acctAction(act, name){
+  const x = users().find(v => v.u === name);
+  if (!x) return;
+  if (act === 'del') {
+    if (!confirm('删除账号「' + name + '」？该用户将无法再登录。')) return;
+    try {
+      await ghWrite('data/compiler-users.json', { updated: new Date().toISOString(), users: users().filter(v => v.u !== name) }, 'compiler: 删除账号 ' + name);
+      await loadAll(); renderAccounts(); renderSettings(); toast('已删除 ' + name);
+    } catch(e){ toast('失败：' + e.message); }
+  } else if (act === 'role') {
+    const to = x.role === 'admin' ? 'user' : 'admin';
+    if (!confirm('把「' + name + '」' + (to === 'admin' ? '设为博主' : '降为普通用户') + '？')) return;
+    try {
+      const list = users().map(v => v.u === name ? Object.assign({}, v, { role: to }) : v);
+      await ghWrite('data/compiler-users.json', { updated: new Date().toISOString(), users: list }, 'compiler: 调整角色 ' + name);
+      await loadAll(); renderAccounts(); renderSettings(); toast('已调整 ' + name + ' 的角色');
+    } catch(e){ toast('失败：' + e.message); }
+  } else if (act === 'reset') {
+    resetTarget = name;
+    $('rSub').textContent = '为账号「' + name + '」设置新密码，设置后告诉对方。';
+    $('rPass').value = '';
+    $('rStatus').className = 'status';
+    $('rMask').classList.add('open');
+    $('rPass').focus();
+  }
+}
+let resetTarget = null;
+$('rCancel').addEventListener('click', () => $('rMask').classList.remove('open'));
+$('rMask').addEventListener('click', e => { if (e.target === $('rMask')) $('rMask').classList.remove('open'); });
+$('rSave').addEventListener('click', async () => {
+  const p = $('rPass').value;
+  if (p.length < 4) { setStatus('rStatus', 'err', '密码至少 4 位'); return; }
+  $('rSave').disabled = true;
+  try {
+    const salt = rndSalt();
+    const ph = await hashPass(salt, p);
+    const list = users().map(v => v.u === resetTarget ? Object.assign({}, v, { salt, ph }) : v);
+    await ghWrite('data/compiler-users.json', { updated: new Date().toISOString(), users: list }, 'compiler: 重置密码 ' + resetTarget);
+    await loadAll();
+    $('rMask').classList.remove('open');
+    toast('已重置 ' + resetTarget + ' 的密码');
+  } catch(e){ setStatus('rStatus', 'err', e.message); }
+  $('rSave').disabled = false;
+});
+$('nAdd').addEventListener('click', async () => {
+  const u = $('nUser').value.trim(), p = $('nPass').value, role = $('nRole').value;
+  if (!u || !p) { setStatus('nStatus', 'err', '请填写用户名和初始密码'); return; }
+  if (p.length < 4) { setStatus('nStatus', 'err', '密码至少 4 位'); return; }
+  if (!/^[A-Za-z0-9_\u4e00-\u9fa5-]{2,20}$/.test(u)) { setStatus('nStatus', 'err', '用户名 2~20 位，中英文/数字/_-'); return; }
+  if (users().some(x => x.u === u)) { setStatus('nStatus', 'err', '用户名已存在'); return; }
+  $('nAdd').disabled = true;
+  try {
+    const salt = rndSalt();
+    const list = users().concat([{ u, salt, ph: await hashPass(salt, p), role, created: Date.now() }]);
+    await ghWrite('data/compiler-users.json', { updated: new Date().toISOString(), users: list }, 'compiler: 新增账号 ' + u);
+    await loadAll(); renderAccounts(); renderSettings();
+    $('nUser').value = ''; $('nPass').value = '';
+    setStatus('nStatus', 'ok', '已创建账号 ' + u + '，把用户名和初始密码告诉对方即可');
+  } catch(e){ setStatus('nStatus', 'err', e.message); }
+  $('nAdd').disabled = false;
+});
+
+/* ===== 共享题库 ===== */
+function renderProblems(){
+  const q = $('pSearch').value.trim().toLowerCase();
+  const all = problems();
+  const list = q ? all.filter(p => (p.title + ' ' + (p.desc||'') + ' ' + (p.note||'')).toLowerCase().includes(q)) : all;
+  $('pCnt').textContent = '共 ' + all.length + ' 题' + (q ? '，匹配 ' + list.length : '');
+  $('pList').innerHTML = list.length ? list.map(p =>
+    '<div class="pcard">' +
+      '<div class="t">' + esc(p.title) +
+        (p.expected ? '<span class="tag">可判题</span>' : '<span class="tag no">无期望输出</span>') +
+      '</div>' +
+      (p.desc || p.note ? '<div class="m">' + esc(p.note || p.desc) + '</div>' : '') +
+      '<div class="b"><span>作者：' + esc(p.author || '—') + '</span><span>创建：' + fmtDate(p.created) + '</span>' +
+        '<span class="sp"><button class="btn-mini" data-edit="' + esc(p.id) + '">编辑</button><button class="btn-mini danger" data-del="' + esc(p.id) + '">删除</button></span>' +
+      '</div>' +
+    '</div>'
+  ).join('') : '<div class="empty">' + (q ? '没有匹配的题目。' : '共享题库还是空的，点「＋ 新增题目」添加第一道题。') + '</div>';
+  $('pList').querySelectorAll('button[data-edit]').forEach(b => b.addEventListener('click', () => openProb(b.dataset.edit)));
+  $('pList').querySelectorAll('button[data-del]').forEach(b => b.addEventListener('click', async () => {
+    const p = problems().find(x => x.id === b.dataset.del);
+    if (!p || !confirm('删除共享题目「' + p.title + '」？所有访客都将看不到它。')) return;
+    try {
+      await ghWrite('data/compiler-problems.json', { updated: new Date().toISOString(), problems: problems().filter(x => x.id !== p.id) }, 'compiler: 删除共享题目 ' + p.title);
+      await loadAll(); renderProblems(); renderSettings(); toast('已删除「' + p.title + '」');
+    } catch(e){ toast('失败：' + e.message); }
+  }));
+}
+$('pSearch').addEventListener('input', renderProblems);
+let editId = null;
+function openProb(id){
+  const p = id ? problems().find(x => x.id === id) : null;
+  editId = p ? p.id : null;
+  $('pmTitle').textContent = p ? '编辑题目' : '新增题目';
+  $('pmT').value = p ? p.title : '';
+  $('pmD').value = p ? (p.desc || '') : '';
+  $('pmI').value = p ? (p.stdin || '') : '';
+  $('pmE').value = p ? (p.expected || '') : '';
+  $('pmN').value = p ? (p.note || '') : '';
+  $('pmStatus').className = 'status';
+  $('pMask').classList.add('open');
+  $('pmT').focus();
+}
+$('pAdd').addEventListener('click', () => openProb(null));
+$('pmCancel').addEventListener('click', () => $('pMask').classList.remove('open'));
+$('pMask').addEventListener('click', e => { if (e.target === $('pMask')) $('pMask').classList.remove('open'); });
+$('pmSave').addEventListener('click', async () => {
+  const title = $('pmT').value.trim();
+  if (!title) { setStatus('pmStatus', 'err', '请填写题目标题'); return; }
+  const data = { title, desc: $('pmD').value, stdin: $('pmI').value, expected: $('pmE').value, note: $('pmN').value.trim() };
+  $('pmSave').disabled = true;
+  try {
+    let list = problems().slice();
+    if (editId) {
+      const i = list.findIndex(x => x.id === editId);
+      list[i] = Object.assign({}, list[i], data);
+    } else {
+      list.unshift(Object.assign({ id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), created: Date.now(), author: session.u }, data));
+    }
+    await ghWrite('data/compiler-problems.json', { updated: new Date().toISOString(), problems: list }, 'compiler: ' + (editId ? '更新' : '新增') + '共享题目 ' + title);
+    await loadAll(); renderProblems(); renderSettings();
+    $('pMask').classList.remove('open');
+    toast(editId ? '题目已更新' : '题目已添加');
+  } catch(e){ setStatus('pmStatus', 'err', e.message); }
+  $('pmSave').disabled = false;
+});
+$('pExport').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(problems(), null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '小木共享题库.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+});
+
+/* ===== 设置 ===== */
+function renderSettings(){
+  $('sToken').value = getToken();
+  const u = usersDoc && usersDoc.json, p = problemsDoc && problemsDoc.json;
+  $('sInfo').innerHTML =
+    '<div class="k">仓库</div><div>' + REPO + '（main 分支）</div>' +
+    '<div class="k">账号数</div><div>' + users().length + '（博主 ' + users().filter(x => x.role === 'admin').length + '）</div>' +
+    '<div class="k">共享题目数</div><div>' + problems().length + '（可判题 ' + problems().filter(x => x.expected).length + '）</div>' +
+    '<div class="k">账号文件更新</div><div>' + (u && u.updated ? new Date(u.updated).toLocaleString('zh-CN') : '—') + '</div>' +
+    '<div class="k">题库文件更新</div><div>' + (p && p.updated ? new Date(p.updated).toLocaleString('zh-CN') : '—') + '</div>' +
+    '<div class="k">Token 状态</div><div>' + (getToken() ? '已配置（本机）' : '<span style="color:var(--err)">未配置</span>') + '</div>';
+}
+$('sSave').addEventListener('click', () => {
+  localStorage.setItem(TOK_KEY, $('sToken').value.trim());
+  renderSettings();
+  setStatus('sStatus', 'ok', 'Token 已保存到本机浏览器');
+});
+$('sTest').addEventListener('click', async () => {
+  const tok = $('sToken').value.trim();
+  if (!tok) { setStatus('sStatus', 'err', '请先填写 Token'); return; }
+  setStatus('sStatus', 'ok', '正在测试…');
+  try {
+    const r = await fetch('https://api.github.com/repos/' + REPO, { headers: { 'Authorization': 'Bearer ' + tok, 'Accept': 'application/vnd.github+json' } });
+    if (!r.ok) throw new Error('HTTP ' + r.status + (r.status === 401 ? '（Token 无效）' : r.status === 404 ? '（无仓库权限）' : ''));
+    const j = await r.json();
+    const push = j.permissions && j.permissions.push;
+    setStatus('sStatus', push ? 'ok' : 'err', push ? '连接成功，具有写入权限 ✓' : 'Token 有效但没有写入权限，请更换带 repo 权限的 Token');
+    if (push) localStorage.setItem(TOK_KEY, tok);
+    renderSettings();
+  } catch(e){ setStatus('sStatus', 'err', '测试失败：' + e.message); }
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { $('pMask').classList.remove('open'); $('rMask').classList.remove('open'); }
+});
+
+/* ===== 启动 ===== */
+(async () => {
+  await loadAll();
+  route();
+})();
+</script>
+</body>
+</html>
