@@ -58,6 +58,9 @@
   .btn-ghost:hover{color:var(--txt);border-color:var(--acc2)}
   .btn-prob{background:var(--panel2);color:var(--txt);border:1px solid var(--acc2);font-size:13px;padding:7px 14px}
   .btn-prob:hover{filter:brightness(1.15)}
+  .btn-user{background:var(--panel2);color:var(--txt);border:1px solid var(--line);font-size:13px;padding:7px 14px}
+  .btn-user:hover{border-color:var(--acc2)}
+  .btn-user.on{border-color:var(--acc2);color:var(--acc)}
   .btn-mini{background:var(--panel2);color:var(--dim);border:1px solid var(--line);border-radius:6px;font-size:11px;padding:3px 8px;cursor:pointer}
   .btn-mini:hover{color:var(--txt);border-color:var(--acc2)}
   .btn-mini.danger:hover{color:var(--err);border-color:var(--err)}
@@ -135,26 +138,34 @@
   kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 5px;font-size:11px;font-family:var(--mono)}
   /* ===== 题库抽屉 ===== */
   .drawer{
-    position:absolute;left:0;top:0;bottom:0;width:390px;max-width:92vw;z-index:30;
+    position:absolute;left:0;top:0;bottom:0;width:400px;max-width:94vw;z-index:30;
     background:var(--panel);border-right:1px solid var(--line);
     display:flex;flex-direction:column;
     transform:translateX(-102%);transition:transform .18s ease;
   }
   .drawer.open{transform:none;box-shadow:8px 0 30px rgba(0,0,0,.5)}
   .drawer-head{
-    flex:none;display:flex;align-items:center;gap:8px;padding:10px 12px;
+    flex:none;display:flex;align-items:center;gap:8px;padding:10px 12px;flex-wrap:wrap;
     border-bottom:1px solid var(--line);font-size:14px;font-weight:700;
   }
   .drawer-head .cnt{font-size:11px;color:var(--dim);font-weight:400}
   .drawer-head .sp{margin-left:auto;display:flex;gap:6px}
   .drawer-body{flex:1;overflow:auto;min-height:0}
+  .sec-head{
+    padding:8px 14px;font-size:11.5px;font-weight:700;color:var(--acc);
+    background:#0e141b;border-bottom:1px solid var(--line);
+    display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:2;
+  }
+  .sec-head .sp{margin-left:auto;display:flex;gap:6px}
+  .sec-head.cloud{color:var(--blue)}
   .prob-item{padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer}
   .prob-item:hover{background:var(--panel2)}
   .prob-item.active{border-left:3px solid var(--acc);background:#12211a}
   .prob-item .t{font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:8px}
   .prob-item .t .tag{font-size:10px;color:var(--acc);border:1px solid #1f5c3d;border-radius:8px;padding:0 6px;flex:none}
+  .prob-item .t .tag.cloud{color:var(--blue);border-color:#2b4a6b}
   .prob-item .m{font-size:11px;color:var(--dim);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .prob-empty{padding:30px 20px;text-align:center;color:#44546a;font-size:13px;line-height:1.9}
+  .prob-empty{padding:20px;text-align:center;color:#44546a;font-size:12.5px;line-height:1.9}
   .detail{padding:14px}
   .detail h4{font-size:15px;margin-bottom:8px}
   .detail .sec{font-size:11px;color:var(--acc);margin:12px 0 4px;font-weight:700}
@@ -165,7 +176,7 @@
   .detail .desc{font-size:13px;line-height:1.7;white-space:pre-wrap;color:var(--txt)}
   .detail .acts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
   .btn-acc{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#06130c;border:none;border-radius:8px;padding:7px 14px;font-size:12.5px;font-weight:700;cursor:pointer}
-  /* ===== 添加题目弹窗 ===== */
+  /* ===== 弹窗 ===== */
   .mask{position:fixed;inset:0;background:rgba(4,8,12,.66);display:none;align-items:center;justify-content:center;z-index:50}
   .mask.open{display:flex}
   .modal{
@@ -173,17 +184,28 @@
     background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;
     box-shadow:0 12px 50px rgba(0,0,0,.6);
   }
-  .modal h3{font-size:16px;margin-bottom:14px}
+  .modal h3{font-size:16px;margin-bottom:6px}
+  .modal .sub{font-size:12px;color:var(--dim);margin-bottom:12px;line-height:1.6}
   .modal label{display:block;font-size:12px;color:var(--dim);margin:10px 0 4px}
-  .modal input[type=text],.modal textarea{
+  .modal input[type=text],.modal input[type=password],.modal textarea,.modal select{
     width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;
     color:var(--txt);padding:8px 10px;font-size:13px;outline:none;
   }
   .modal textarea{font-family:var(--mono);font-size:12.5px;resize:vertical}
-  .modal input:focus,.modal textarea:focus{border-color:var(--acc2)}
+  .modal input:focus,.modal textarea:focus,.modal select:focus{border-color:var(--acc2)}
   .modal .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .modal .foot{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
-  .modal .hint{font-size:11px;color:#44546a;margin-top:4px}
+  .modal .foot{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+  .modal .hint{font-size:11px;color:#44546a;margin-top:8px;line-height:1.6}
+  .mstatus{font-size:12.5px;padding:8px 12px;border-radius:8px;margin-top:12px;display:none}
+  .mstatus.ok{display:block;background:#12291d;color:var(--acc);border:1px solid #1f5c3d}
+  .mstatus.err{display:block;background:#2c1a1e;color:var(--err);border:1px solid #6b2f38}
+  .ulist{margin-top:10px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .urow{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:13px}
+  .urow:last-child{border-bottom:none}
+  .urow .role{font-size:10.5px;border-radius:8px;padding:1px 7px}
+  .urow .role.admin{color:var(--acc);border:1px solid #1f5c3d}
+  .urow .role.user{color:var(--blue);border:1px solid #2b4a6b}
+  .urow .sp{margin-left:auto}
   @media (max-width:900px){
     main{grid-template-columns:1fr;grid-template-rows:1fr 320px}
     .editor-pane{border-right:none;border-bottom:1px solid var(--line)}
@@ -199,7 +221,7 @@
     <div class="mark">木</div>
     <div>
       <div class="t1">小木在线编译器</div>
-      <div class="t2">12 种语言 · 我的题库 · 自动判题</div>
+      <div class="t2">12 种语言 · 题库判题 · 账号登录</div>
     </div>
   </div>
   <div class="ctrls">
@@ -219,6 +241,7 @@
     </span>
     <select id="sample" title="载入示例代码"></select>
     <a class="btn btn-ghost" href="/home/" style="text-decoration:none">← 返回主页</a><button class="btn btn-prob" id="probBtn">📚 题目</button>
+    <button class="btn btn-user" id="userBtn">👤 登录</button>
     <button class="btn btn-run" id="run">
       <span class="spinner" id="spin"></span><span id="runTxt">▶ 编译运行</span>
     </button>
@@ -257,11 +280,9 @@
   <!-- ===== 题库抽屉 ===== -->
   <div class="drawer" id="drawer">
     <div class="drawer-head">
-      <span>📚 我的题库</span><span class="cnt" id="probCnt"></span>
+      <span>📚 题库</span><span class="cnt" id="probCnt"></span>
       <span class="sp">
-        <button class="btn-mini" id="addProb">＋ 添加题目</button>
-        <button class="btn-mini" id="expProb" title="导出为 JSON 文件">导出</button>
-        <button class="btn-mini" id="impProb" title="从 JSON 文件导入">导入</button>
+        <button class="btn-mini" id="refreshCloud" title="重新拉取共享题库">刷新</button>
         <button class="btn-mini" id="closeDrawer">✕</button>
       </span>
     </div>
@@ -275,13 +296,14 @@
   <span class="st" id="exitSt"></span>
   <span class="st" id="judgeSt"></span>
   <span class="st" id="timeSt"></span>
-  <span class="right"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> 运行 · 代码与题库自动保存在本机</span>
+  <span class="right"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> 运行 · 登录后才能加题</span>
 </footer>
 
-<!-- ===== 添加 / 编辑题目弹窗 ===== -->
+<!-- ===== 题目弹窗 ===== -->
 <div class="mask" id="mask">
   <div class="modal">
     <h3 id="modalTitle">添加题目</h3>
+    <div class="sub" id="modalSub"></div>
     <label>题目标题 *</label>
     <input type="text" id="pTitle" placeholder="例如：A+B 问题 / 数字炸弹">
     <label>题目描述（输入输出要求、数据范围等，随便写）</label>
@@ -298,13 +320,74 @@
     </div>
     <label>备注 / 限制（可选）</label>
     <input type="text" id="pNote" placeholder="时间 1s · 内存 256MB · 来源：某 OJ T1">
-    <div class="hint">判题规则：按行比较，忽略行末空格与末尾空行。题库保存在本机浏览器，可用「导出」备份。</div>
+    <div class="hint">判题规则：按行比较，忽略行末空格与末尾空行。</div>
+    <div class="mstatus" id="pStatus"></div>
     <div class="foot">
       <button class="btn btn-ghost" id="pCancel">取消</button>
       <button class="btn btn-run" id="pSave" style="padding:8px 22px">保存题目</button>
     </div>
   </div>
 </div>
+
+<!-- ===== 登录弹窗 ===== -->
+<div class="mask" id="loginMask">
+  <div class="modal" style="width:min(440px,94vw)">
+    <h3 id="loginTitle">账号登录</h3>
+    <div class="sub" id="loginSub">账号由博主统一创建。登录后才能添加题目；博主账号还可以管理共享题库和账号。</div>
+    <div id="loginForm">
+      <label>用户名</label>
+      <input type="text" id="lUser" autocomplete="username">
+      <label>密码</label>
+      <input type="password" id="lPass" autocomplete="current-password">
+      <div id="bootExtra" style="display:none">
+        <label>确认密码</label>
+        <input type="password" id="lPass2" autocomplete="new-password">
+        <label>GitHub Token（仅博主初始化需要，保存在本机浏览器）</label>
+        <input type="password" id="lToken" placeholder="github_pat_… 或 ghp_…">
+        <div class="hint">首次使用：设置博主账号。Token 用于把账号和共享题库写进你的 GitHub 仓库，不会上传到任何其他地方。</div>
+      </div>
+    </div>
+    <div id="loginInfo" style="display:none">
+      <div class="urow" style="border:1px solid var(--line);border-radius:10px">
+        <span>👤</span><b id="liName"></b><span class="role" id="liRole"></span>
+        <span class="sp"><button class="btn-mini danger" id="logoutBtn">退出登录</button></span>
+      </div>
+      <div class="hint" id="liHint"></div>
+    </div>
+    <div class="mstatus" id="lStatus"></div>
+    <div class="foot">
+      <button class="btn btn-ghost" id="lCancel">关闭</button>
+      <button class="btn btn-ghost" id="acctBtn" style="display:none">⚙ 账号管理</button>
+      <button class="btn btn-run" id="lGo" style="padding:8px 22px">登录</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 账号管理弹窗（博主） ===== -->
+<div class="mask" id="acctMask">
+  <div class="modal" style="width:min(520px,94vw)">
+    <h3>⚙ 账号管理</h3>
+    <div class="sub">只有博主可见。在这里给用户开账号；账号数据保存在仓库 data/compiler-users.json。</div>
+    <label>GitHub Token（写仓库用，保存在本机）</label>
+    <input type="password" id="aToken" placeholder="github_pat_… 或 ghp_…">
+    <div class="ulist" id="uList"></div>
+    <div class="row2" style="margin-top:12px">
+      <div><label>新用户名</label><input type="text" id="nUser" placeholder="例如：xiaoming"></div>
+      <div><label>初始密码（至少 4 位）</label><input type="text" id="nPass" placeholder="告诉对方即可"></div>
+    </div>
+    <label>角色</label>
+    <select id="nRole">
+      <option value="user">普通用户（可加本地题目）</option>
+      <option value="admin">博主（可管理共享题库与账号）</option>
+    </select>
+    <div class="mstatus" id="aStatus"></div>
+    <div class="foot">
+      <button class="btn btn-ghost" id="aClose">关闭</button>
+      <button class="btn btn-run" id="aAdd" style="padding:8px 22px">＋ 创建账号</button>
+    </div>
+  </div>
+</div>
+
 <input type="file" id="impFile" accept=".json,application/json" style="display:none">
 
 <script src="https://fastly.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.min.js" onerror="window.__cmFail=1"></script>
@@ -550,6 +633,7 @@ if (window.CodeMirror && !window.__cmFail) {
 }
 const getCode = () => cm ? cm.getValue() : ta.value;
 const setCode = v => { cm ? cm.setValue(v) : (ta.value = v); };
+function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
 /* ================= 状态与存档 ================= */
 const LS = 'xmcpp_v2';
@@ -561,7 +645,6 @@ try {
   if (saved) state = Object.assign(state, saved);
 } catch(e){}
 if (!LANGS[state.lang]) state.lang = 'cpp';
-
 function save(){
   state.codes[state.lang] = getCode();
   state.stdin = $('stdin').value;
@@ -572,49 +655,311 @@ function save(){
 }
 setInterval(save, 2000);
 
-/* ================= 题库 ================= */
+/* ================= GitHub 仓库数据层 ================= */
+const REPO = 'xiaomu081/xiaomu081.github.io';
+const GH_API = 'https://api.github.com/repos/' + REPO + '/contents/';
+const TOK_KEY = 'xmcpp_gh_token';
+const getToken = () => (localStorage.getItem(TOK_KEY) || '').trim();
+function b64utf8(str){
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+function unb64utf8(b64){
+  const bin = atob(b64.replace(/\s/g, ''));
+  const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+  return new TextDecoder('utf-8').decode(bytes);
+}
+async function ghRead(path){
+  const r = await fetch(GH_API + path + '?t=' + Date.now(), {
+    headers: { 'Accept': 'application/vnd.github+json' }, cache: 'no-store'
+  });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('读取 ' + path + ' 失败：HTTP ' + r.status);
+  const j = await r.json();
+  return { sha: j.sha, json: JSON.parse(unb64utf8(j.content)) };
+}
+async function ghWrite(path, obj, msg){
+  const tok = getToken();
+  if (!tok) throw new Error('需要 GitHub Token：请博主在「账号管理」里填写后重试');
+  const doPut = async sha => {
+    const body = { message: msg, content: b64utf8(JSON.stringify(obj, null, 2)), branch: 'main' };
+    if (sha) body.sha = sha;
+    const r = await fetch(GH_API + path, {
+      method: 'PUT',
+      headers: { 'Accept': 'application/vnd.github+json', 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    if (r.status === 409) return 'conflict';
+    if (!r.ok) {
+      let m = 'HTTP ' + r.status;
+      try { const j = await r.json(); if (j.message) m = j.message; } catch(e){}
+      if (/Bad credentials/i.test(m)) throw new Error('Token 无效或已过期，请博主重新填写');
+      throw new Error('写入失败：' + m);
+    }
+    return 'ok';
+  };
+  const cur = await ghRead(path);
+  let res = await doPut(cur && cur.sha);
+  if (res === 'conflict') {
+    const cur2 = await ghRead(path);
+    res = await doPut(cur2 && cur2.sha);
+    if (res === 'conflict') throw new Error('写入冲突，请重试');
+  }
+}
+async function hashPass(salt, pass){
+  const s = salt + ':' + pass;
+  if (window.crypto && crypto.subtle) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  let h1 = 0x811c9dc5, h2 = 0x01000193;
+  for (let i = 0; i < s.length; i++) { h1 = Math.imul(h1 ^ s.charCodeAt(i), 16777619) >>> 0; h2 = Math.imul(h2 + s.charCodeAt(i), 2654435761) >>> 0; }
+  return 'f' + h1.toString(16) + h2.toString(16);
+}
+const rndSalt = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+
+/* ================= 账号 ================= */
+const SES_KEY = 'xmcpp_session';
+let session = null;
+try { session = JSON.parse(localStorage.getItem(SES_KEY) || 'null'); } catch(e){}
+let usersDoc = null;      // {sha, json:{users:[...]}}
+let bootMode = false;     // 仓库还没有账号文件 → 初始化博主
+const isAdmin = () => session && session.role === 'admin';
+const isLogged = () => !!session;
+
+async function loadUsers(){
+  try {
+    usersDoc = await ghRead('data/compiler-users.json');
+  } catch(e){ usersDoc = null; }
+  bootMode = !usersDoc || !Array.isArray(usersDoc.json.users) || !usersDoc.json.users.length;
+  if (session && !bootMode) {
+    const u = usersDoc.json.users.find(x => x.u === session.u);
+    if (!u) { session = null; localStorage.removeItem(SES_KEY); }
+    else session.role = u.role;
+  }
+  updateUserBtn();
+}
+function updateUserBtn(){
+  const b = $('userBtn');
+  if (session) {
+    b.textContent = '👤 ' + session.u + (session.role === 'admin' ? '（博主）' : '');
+    b.classList.add('on');
+  } else {
+    b.textContent = '👤 登录';
+    b.classList.remove('on');
+  }
+}
+function setMStatus(id, type, msg){
+  const el = $(id);
+  el.className = 'mstatus ' + type;
+  el.textContent = msg;
+}
+function openLogin(){
+  $('loginMask').classList.add('open');
+  $('lStatus').className = 'mstatus';
+  if (session) {
+    $('loginForm').style.display = 'none';
+    $('loginInfo').style.display = 'block';
+    $('liName').textContent = session.u;
+    const r = $('liRole');
+    r.textContent = session.role === 'admin' ? '博主' : '普通用户';
+    r.className = 'role ' + (session.role === 'admin' ? 'admin' : 'user');
+    $('liHint').textContent = session.role === 'admin'
+      ? '你可以管理共享题库、添加/编辑/删除题目，并在「账号管理」里给用户开账号。'
+      : '你可以添加和管理自己的本地题目；共享题库由博主维护。';
+    $('lGo').style.display = 'none';
+    $('acctBtn').style.display = isAdmin() ? '' : 'none';
+    $('loginTitle').textContent = '当前账号';
+  } else {
+    $('loginForm').style.display = 'block';
+    $('loginInfo').style.display = 'none';
+    $('lGo').style.display = '';
+    $('acctBtn').style.display = 'none';
+    $('bootExtra').style.display = bootMode ? 'block' : 'none';
+    $('loginTitle').textContent = bootMode ? '初始化博主账号' : '账号登录';
+    $('loginSub').textContent = bootMode
+      ? '仓库里还没有账号。设置一个博主账号（用户名 + 密码），以后用它登录管理题库和开账号。'
+      : '账号由博主统一创建。登录后才能添加题目；博主账号还可以管理共享题库和账号。';
+    $('lGo').textContent = bootMode ? '创建博主账号' : '登录';
+    $('lUser').value = ''; $('lPass').value = '';
+    if ($('lPass2')) $('lPass2').value = '';
+    setTimeout(() => $('lUser').focus(), 50);
+  }
+}
+$('userBtn').addEventListener('click', openLogin);
+$('lCancel').addEventListener('click', () => $('loginMask').classList.remove('open'));
+$('loginMask').addEventListener('click', e => { if (e.target === $('loginMask')) $('loginMask').classList.remove('open'); });
+$('logoutBtn').addEventListener('click', () => {
+  session = null; localStorage.removeItem(SES_KEY);
+  updateUserBtn(); renderDrawer();
+  $('loginMask').classList.remove('open');
+  setStatus('已退出登录', '');
+});
+$('lGo').addEventListener('click', async () => {
+  const u = $('lUser').value.trim(), p = $('lPass').value;
+  if (!u || !p) { setMStatus('lStatus', 'err', '请输入用户名和密码'); return; }
+  $('lGo').disabled = true;
+  try {
+    if (bootMode) {
+      const p2 = $('lPass2').value, tok = $('lToken').value.trim();
+      if (p.length < 4) throw new Error('密码至少 4 位');
+      if (p !== p2) throw new Error('两次密码不一致');
+      if (!tok) throw new Error('请填写 GitHub Token');
+      localStorage.setItem(TOK_KEY, tok);
+      const salt = rndSalt();
+      const doc = { updated: new Date().toISOString(), users: [{ u, salt, ph: await hashPass(salt, p), role: 'admin', created: Date.now() }] };
+      await ghWrite('data/compiler-users.json', doc, 'compiler: 初始化博主账号 ' + u);
+      session = { u, role: 'admin' };
+      localStorage.setItem(SES_KEY, JSON.stringify(session));
+      await loadUsers();
+      setMStatus('lStatus', 'ok', '博主账号已创建并登录');
+    } else {
+      const user = usersDoc.json.users.find(x => x.u === u);
+      if (!user) throw new Error('账号不存在，请找博主开通');
+      const ph = await hashPass(user.salt, p);
+      if (ph !== user.ph) throw new Error('密码错误');
+      session = { u: user.u, role: user.role };
+      localStorage.setItem(SES_KEY, JSON.stringify(session));
+      setMStatus('lStatus', 'ok', '登录成功');
+    }
+    updateUserBtn(); renderDrawer();
+    setTimeout(() => { $('loginMask').classList.remove('open'); }, 600);
+  } catch(e){
+    setMStatus('lStatus', 'err', e.message);
+  }
+  $('lGo').disabled = false;
+});
+$('lPass').addEventListener('keydown', e => { if (e.key === 'Enter' && !bootMode) $('lGo').click(); });
+
+/* ---- 账号管理 ---- */
+function renderUList(){
+  const el = $('uList');
+  if (!usersDoc || !usersDoc.json.users.length) { el.innerHTML = '<div class="urow">暂无账号</div>'; return; }
+  el.innerHTML = usersDoc.json.users.map(x =>
+    '<div class="urow"><span>👤</span><b>' + esc(x.u) + '</b>' +
+    '<span class="role ' + (x.role === 'admin' ? 'admin' : 'user') + '">' + (x.role === 'admin' ? '博主' : '用户') + '</span>' +
+    '<span class="sp">' + (x.u === session.u ? '<span style="font-size:11px;color:var(--dim)">当前账号</span>' : '<button class="btn-mini danger" data-u="' + esc(x.u) + '">删除</button>') + '</span></div>'
+  ).join('');
+  el.querySelectorAll('button[data-u]').forEach(b => b.addEventListener('click', async () => {
+    const name = b.getAttribute('data-u');
+    if (!confirm('删除账号「' + name + '」？')) return;
+    try {
+      const doc = { updated: new Date().toISOString(), users: usersDoc.json.users.filter(x => x.u !== name) };
+      await ghWrite('data/compiler-users.json', doc, 'compiler: 删除账号 ' + name);
+      await loadUsers(); renderUList();
+      setMStatus('aStatus', 'ok', '已删除 ' + name);
+    } catch(e){ setMStatus('aStatus', 'err', e.message); }
+  }));
+}
+$('acctBtn').addEventListener('click', () => {
+  $('loginMask').classList.remove('open');
+  $('acctMask').classList.add('open');
+  $('aToken').value = getToken();
+  $('aStatus').className = 'mstatus';
+  renderUList();
+});
+$('aClose').addEventListener('click', () => $('acctMask').classList.remove('open'));
+$('acctMask').addEventListener('click', e => { if (e.target === $('acctMask')) $('acctMask').classList.remove('open'); });
+$('aToken').addEventListener('change', () => localStorage.setItem(TOK_KEY, $('aToken').value.trim()));
+$('aAdd').addEventListener('click', async () => {
+  const u = $('nUser').value.trim(), p = $('nPass').value, role = $('nRole').value;
+  if (!u || !p) { setMStatus('aStatus', 'err', '请填写用户名和初始密码'); return; }
+  if (p.length < 4) { setMStatus('aStatus', 'err', '密码至少 4 位'); return; }
+  if (!/^[A-Za-z0-9_\u4e00-\u9fa5-]{2,20}$/.test(u)) { setMStatus('aStatus', 'err', '用户名 2~20 位，中英文/数字/_-'); return; }
+  if (usersDoc && usersDoc.json.users.some(x => x.u === u)) { setMStatus('aStatus', 'err', '用户名已存在'); return; }
+  const tok = $('aToken').value.trim();
+  if (!tok) { setMStatus('aStatus', 'err', '请先填写 GitHub Token'); return; }
+  localStorage.setItem(TOK_KEY, tok);
+  $('aAdd').disabled = true;
+  try {
+    const salt = rndSalt();
+    const users = usersDoc ? usersDoc.json.users.slice() : [];
+    users.push({ u, salt, ph: await hashPass(salt, p), role, created: Date.now() });
+    await ghWrite('data/compiler-users.json', { updated: new Date().toISOString(), users }, 'compiler: 新增账号 ' + u);
+    await loadUsers(); renderUList();
+    $('nUser').value = ''; $('nPass').value = '';
+    setMStatus('aStatus', 'ok', '已创建账号 ' + u + '，把用户名和初始密码告诉对方即可');
+  } catch(e){ setMStatus('aStatus', 'err', e.message); }
+  $('aAdd').disabled = false;
+});
+
+/* ================= 题库（共享 + 本地） ================= */
 const PLS = 'xmcpp_problems_v1';
-let problems = [];
-try { problems = JSON.parse(localStorage.getItem(PLS) || '[]'); } catch(e){ problems = []; }
-if (!Array.isArray(problems)) problems = [];
-function saveProblems(){ try { localStorage.setItem(PLS, JSON.stringify(problems)); } catch(e){} }
-const findProb = id => problems.find(p => p.id === id);
-function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+let localProblems = [];
+try { localProblems = JSON.parse(localStorage.getItem(PLS) || '[]'); } catch(e){ localProblems = []; }
+if (!Array.isArray(localProblems)) localProblems = [];
+let cloudProblems = [];
+let cloudLoaded = false;
+function saveLocal(){ try { localStorage.setItem(PLS, JSON.stringify(localProblems)); } catch(e){} }
+async function loadCloud(){
+  try {
+    const doc = await ghRead('data/compiler-problems.json');
+    cloudProblems = doc && Array.isArray(doc.json.problems) ? doc.json.problems : [];
+    cloudLoaded = true;
+  } catch(e){ cloudProblems = []; cloudLoaded = false; }
+  renderDrawer();
+}
+const findProb = id => cloudProblems.find(p => p.id === id) || localProblems.find(p => p.id === id);
+const isCloud = id => cloudProblems.some(p => p.id === id);
 
 let detailId = null;
-function renderDrawer(){
-  $('probCnt').textContent = problems.length ? '共 ' + problems.length + ' 题' : '';
-  const body = $('drawerBody');
-  if (detailId && findProb(detailId)) { renderDetail(findProb(detailId)); return; }
-  detailId = null;
-  if (!problems.length) {
-    body.innerHTML = '<div class="prob-empty">题库还是空的。<br>点上方「＋ 添加题目」，把 OJ 题目描述、样例输入和期望输出存进来，<br>之后点题目即可载入样例作答，运行后自动判题。</div>';
-    return;
-  }
-  body.innerHTML = problems.map(p =>
-    '<div class="prob-item' + (p.id === state.activeProblem ? ' active' : '') + '" data-id="' + p.id + '">' +
-      '<div class="t">' + (p.id === state.activeProblem ? '<span class="tag">当前</span>' : '') + esc(p.title) + '</div>' +
-      '<div class="m">' + esc(p.note || (p.desc || '').slice(0, 60) || '（无描述）') + '</div>' +
-    '</div>'
-  ).join('');
+function probItemHtml(p, cloud){
+  return '<div class="prob-item' + (p.id === state.activeProblem ? ' active' : '') + '" data-id="' + esc(p.id) + '">' +
+    '<div class="t">' + (p.id === state.activeProblem ? '<span class="tag">当前</span>' : '') +
+    (cloud ? '<span class="tag cloud">共享</span>' : '') + esc(p.title) + '</div>' +
+    '<div class="m">' + esc(p.note || (p.desc || '').slice(0, 60) || '（无描述）') + '</div></div>';
+}
+function bindItems(body){
   body.querySelectorAll('.prob-item').forEach(el =>
     el.addEventListener('click', () => { detailId = el.dataset.id; renderDrawer(); }));
 }
+function renderDrawer(){
+  const total = cloudProblems.length + localProblems.length;
+  $('probCnt').textContent = total ? '共 ' + total + ' 题' : '';
+  const body = $('drawerBody');
+  if (detailId && findProb(detailId)) { renderDetail(findProb(detailId)); return; }
+  detailId = null;
+
+  let html = '<div class="sec-head cloud">☁ 共享题库（博主维护，所有人可做）<span class="sp">' +
+    (isAdmin() ? '<button class="btn-mini" id="addCloud">＋ 共享题目</button>' : '') +
+    '</span></div>';
+  if (!cloudLoaded) html += '<div class="prob-empty">共享题库加载中…（需要能访问 GitHub）</div>';
+  else if (!cloudProblems.length) html += '<div class="prob-empty">共享题库还是空的。' + (isAdmin() ? '点右上「＋ 共享题目」添加。' : '等博主添加题目。') + '</div>';
+  else html += cloudProblems.map(p => probItemHtml(p, true)).join('');
+
+  html += '<div class="sec-head">💾 我的题库（本机保存）<span class="sp">' +
+    (isLogged() ? '<button class="btn-mini" id="addLocal">＋ 本地题目</button><button class="btn-mini" id="expProb">导出</button><button class="btn-mini" id="impProb">导入</button>' : '') +
+    '</span></div>';
+  if (!isLogged()) html += '<div class="prob-empty">🔒 登录后才能添加和管理本地题目。<br>点顶栏「👤 登录」，账号找博主开通。</div>';
+  else if (!localProblems.length) html += '<div class="prob-empty">还没有本地题目，点「＋ 本地题目」添加。</div>';
+  else html += localProblems.map(p => probItemHtml(p, false)).join('');
+
+  body.innerHTML = html;
+  bindItems(body);
+  const ac = $('addCloud'); if (ac) ac.addEventListener('click', () => openProbModal(null, 'cloud'));
+  const al = $('addLocal'); if (al) al.addEventListener('click', () => openProbModal(null, 'local'));
+  const ex = $('expProb'); if (ex) ex.addEventListener('click', exportLocal);
+  const im = $('impProb'); if (im) im.addEventListener('click', () => $('impFile').click());
+}
 function renderDetail(p){
+  const cloud = isCloud(p.id);
+  const canEdit = cloud ? isAdmin() : isLogged();
   const body = $('drawerBody');
   body.innerHTML =
     '<div class="detail">' +
-      '<h4>' + esc(p.title) + '</h4>' +
+      '<h4>' + (cloud ? '☁ ' : '💾 ') + esc(p.title) + '</h4>' +
       (p.note ? '<div class="sec">备注 / 限制</div><div class="desc">' + esc(p.note) + '</div>' : '') +
       (p.desc ? '<div class="sec">题目描述</div><div class="desc">' + esc(p.desc) + '</div>' : '') +
-      (p.stdin !== undefined && p.stdin !== '' ? '<div class="sec">样例输入</div><pre>' + esc(p.stdin) + '</pre>' : '') +
+      (p.stdin ? '<div class="sec">样例输入</div><pre>' + esc(p.stdin) + '</pre>' : '') +
       (p.expected ? '<div class="sec">期望输出</div><pre>' + esc(p.expected) + '</pre>' : '') +
       '<div class="acts">' +
         '<button class="btn-acc" id="dLoad">✍ 载入样例并作答</button>' +
-        '<button class="btn-mini" id="dEdit">编辑</button>' +
-        '<button class="btn-mini danger" id="dDel">删除</button>' +
+        (canEdit ? '<button class="btn-mini" id="dEdit">编辑</button><button class="btn-mini danger" id="dDel">删除</button>' : '') +
         '<button class="btn-mini" id="dBack">← 返回列表</button>' +
       '</div>' +
+      (!canEdit ? '<div class="hint" style="margin-top:10px">' + (cloud ? '共享题目只有博主能编辑。' : '登录后可编辑本地题目。') + '</div>' : '') +
     '</div>';
   $('dLoad').addEventListener('click', () => {
     if (p.stdin !== undefined) $('stdin').value = p.stdin;
@@ -623,12 +968,20 @@ function renderDetail(p){
     $('drawer').classList.remove('open');
     setStatus('已载入「' + p.title + '」，写代码后 Ctrl+Enter 运行判题', 'ok');
   });
-  $('dEdit').addEventListener('click', () => openModal(p));
-  $('dDel').addEventListener('click', () => {
+  const de = $('dEdit'); if (de) de.addEventListener('click', () => openProbModal(p, cloud ? 'cloud' : 'local'));
+  const dd = $('dDel'); if (dd) dd.addEventListener('click', async () => {
     if (!confirm('删除题目「' + p.title + '」？')) return;
-    problems = problems.filter(x => x.id !== p.id);
-    if (state.activeProblem === p.id) { state.activeProblem = null; updateChip(); }
-    saveProblems(); save();
+    if (cloud) {
+      try {
+        const list = cloudProblems.filter(x => x.id !== p.id);
+        await ghWrite('data/compiler-problems.json', { updated: new Date().toISOString(), problems: list }, 'compiler: 删除共享题目 ' + p.title);
+        cloudProblems = list;
+      } catch(e){ alert('删除失败：' + e.message); return; }
+    } else {
+      localProblems = localProblems.filter(x => x.id !== p.id);
+      saveLocal();
+    }
+    if (state.activeProblem === p.id) { state.activeProblem = null; updateChip(); save(); }
     detailId = null; renderDrawer();
   });
   $('dBack').addEventListener('click', () => { detailId = null; renderDrawer(); });
@@ -646,61 +999,81 @@ $('probBtn').addEventListener('click', () => {
   if (d.classList.contains('open')) { detailId = null; renderDrawer(); }
 });
 $('closeDrawer').addEventListener('click', () => $('drawer').classList.remove('open'));
+$('refreshCloud').addEventListener('click', () => { loadCloud(); setStatus('正在刷新共享题库…', 'busy'); });
 
-/* ---- 添加 / 编辑弹窗 ---- */
-let editingId = null;
-function openModal(p){
+/* ---- 题目弹窗 ---- */
+let editingId = null, editTarget = 'local';
+function openProbModal(p, target){
+  if (!isLogged()) { openLogin(); setMStatus('lStatus', 'err', '登录后才能添加题目'); return; }
+  if (target === 'cloud' && !isAdmin()) { alert('共享题库只有博主能维护'); return; }
   editingId = p ? p.id : null;
-  $('modalTitle').textContent = p ? '编辑题目' : '添加题目';
+  editTarget = target;
+  $('modalTitle').textContent = (p ? '编辑' : '添加') + (target === 'cloud' ? '共享题目' : '本地题目');
+  $('modalSub').textContent = target === 'cloud'
+    ? '保存到仓库 data/compiler-problems.json，所有访客都能看到并作答。'
+    : '保存在本机浏览器，仅自己可见，可导出备份。';
   $('pTitle').value = p ? p.title : '';
   $('pDesc').value = p ? (p.desc || '') : '';
   $('pStdin').value = p ? (p.stdin || '') : '';
   $('pExpect').value = p ? (p.expected || '') : '';
   $('pNote').value = p ? (p.note || '') : '';
+  $('pStatus').className = 'mstatus';
   $('mask').classList.add('open');
   $('pTitle').focus();
 }
-$('addProb').addEventListener('click', () => openModal(null));
 $('pCancel').addEventListener('click', () => $('mask').classList.remove('open'));
 $('mask').addEventListener('click', e => { if (e.target === $('mask')) $('mask').classList.remove('open'); });
-$('pSave').addEventListener('click', () => {
+$('pSave').addEventListener('click', async () => {
   const title = $('pTitle').value.trim();
-  if (!title) { $('pTitle').focus(); $('pTitle').style.borderColor = 'var(--err)'; return; }
-  $('pTitle').style.borderColor = '';
-  const data = {
-    title,
-    desc: $('pDesc').value,
-    stdin: $('pStdin').value,
-    expected: $('pExpect').value,
-    note: $('pNote').value.trim()
-  };
-  if (editingId) {
-    Object.assign(findProb(editingId), data);
-  } else {
-    const p = Object.assign({ id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), created: Date.now() }, data);
-    problems.unshift(p);
-    state.activeProblem = p.id;
-    if (p.stdin) $('stdin').value = p.stdin;
+  if (!title) { setMStatus('pStatus', 'err', '请填写题目标题'); return; }
+  const data = { title, desc: $('pDesc').value, stdin: $('pStdin').value, expected: $('pExpect').value, note: $('pNote').value.trim() };
+  $('pSave').disabled = true;
+  try {
+    if (editTarget === 'cloud') {
+      let list = cloudProblems.slice();
+      if (editingId) {
+        const i = list.findIndex(x => x.id === editingId);
+        list[i] = Object.assign({}, list[i], data);
+      } else {
+        const p = Object.assign({ id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), created: Date.now(), author: session.u }, data);
+        list.unshift(p);
+        state.activeProblem = p.id;
+        if (p.stdin) $('stdin').value = p.stdin;
+      }
+      await ghWrite('data/compiler-problems.json', { updated: new Date().toISOString(), problems: list }, 'compiler: ' + (editingId ? '更新' : '新增') + '共享题目 ' + title);
+      cloudProblems = list;
+    } else {
+      if (editingId) {
+        Object.assign(localProblems.find(x => x.id === editingId), data);
+      } else {
+        const p = Object.assign({ id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), created: Date.now() }, data);
+        localProblems.unshift(p);
+        state.activeProblem = p.id;
+        if (p.stdin) $('stdin').value = p.stdin;
+      }
+      saveLocal();
+    }
     updateChip(); save();
+    $('mask').classList.remove('open');
+    detailId = editingId || state.activeProblem;
+    renderDrawer();
+    setStatus(editingId ? '题目已更新' : '题目已添加并设为当前题目', 'ok');
+  } catch(e){
+    setMStatus('pStatus', 'err', e.message);
   }
-  saveProblems();
-  $('mask').classList.remove('open');
-  detailId = editingId || state.activeProblem;
-  renderDrawer();
-  setStatus(editingId ? '题目已更新' : '题目已添加并设为当前题目', 'ok');
+  $('pSave').disabled = false;
 });
 
-/* ---- 导出 / 导入 ---- */
-$('expProb').addEventListener('click', () => {
-  if (!problems.length) { alert('题库为空，先添加题目再导出。'); return; }
-  const blob = new Blob([JSON.stringify(problems, null, 2)], {type:'application/json'});
+/* ---- 本地题库导出 / 导入 ---- */
+function exportLocal(){
+  if (!localProblems.length) { alert('本地题库为空'); return; }
+  const blob = new Blob([JSON.stringify(localProblems, null, 2)], {type:'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = '小木题库.json';
+  a.download = '小木本地题库.json';
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-});
-$('impProb').addEventListener('click', () => $('impFile').click());
+}
 $('impFile').addEventListener('change', e => {
   const f = e.target.files[0];
   e.target.value = '';
@@ -713,14 +1086,14 @@ $('impFile').addEventListener('change', e => {
       let n = 0;
       for (const p of arr) {
         if (!p || !p.title) continue;
-        problems.push({
+        localProblems.push({
           id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + (n++),
           title: String(p.title), desc: p.desc || '', stdin: p.stdin || '',
           expected: p.expected || '', note: p.note || '', created: Date.now()
         });
       }
-      saveProblems(); renderDrawer();
-      setStatus('已导入 ' + n + ' 道题目', 'ok');
+      saveLocal(); renderDrawer();
+      setStatus('已导入 ' + n + ' 道本地题目', 'ok');
     } catch(err){ alert('导入失败：' + err.message); }
   };
   rd.readAsText(f, 'utf-8');
@@ -768,7 +1141,6 @@ fetch('https://wandbox.org/api/list.json').then(r => r.json()).then(list => {
   }
   fillCompilers();
 }).catch(() => {});
-
 let pistonVer = {};
 fetch('https://emkc.org/api/v2/piston/runtimes').then(r => r.json()).then(list => {
   for (const r of list) {
@@ -829,6 +1201,8 @@ $('flags').value = state.flags !== undefined ? state.flags : '-O2 -Wall';
 applyLang();
 updateChip();
 renderDrawer();
+loadUsers().then(() => { updateUserBtn(); renderDrawer(); });
+loadCloud();
 
 /* ================= 示例 / 工具按钮 ================= */
 $('sample').addEventListener('change', e => {
@@ -903,9 +1277,7 @@ function normOut(s){
   return String(s).replace(/\r\n/g, '\n').split('\n')
     .map(l => l.replace(/\s+$/, '')).join('\n').replace(/\n+$/, '');
 }
-function judge(expected, actual){
-  return normOut(expected) === normOut(actual);
-}
+function judge(expected, actual){ return normOut(expected) === normOut(actual); }
 
 /* ================= 编译运行 ================= */
 let running = false;
@@ -1056,7 +1428,12 @@ async function run(){
 $('run').addEventListener('click', run);
 document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); }
-  if (e.key === 'Escape') { $('mask').classList.remove('open'); $('drawer').classList.remove('open'); }
+  if (e.key === 'Escape') {
+    $('mask').classList.remove('open');
+    $('loginMask').classList.remove('open');
+    $('acctMask').classList.remove('open');
+    $('drawer').classList.remove('open');
+  }
 });
 setStatus('就绪', '');
 </script>
