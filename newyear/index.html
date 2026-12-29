@@ -733,7 +733,7 @@
       if (!celebrateEl.classList.contains('active')) startCelebration(true);
       return;
     }
-    if (autoArmed && left <= 3000 && !autoStarted &&
+    if (autoArmed && left <= 10500 && !autoStarted &&
         !celebrateEl.classList.contains('active') &&
         !countdownEl.classList.contains('active')) {
       autoStarted = true;
@@ -920,8 +920,8 @@
 
   function runCountdown() {
     showScene(countdownEl);
-    var n = 3;
-    var TICK = [660, 784, 988];
+    var n = 10;
+    var TOTAL = 10;
     function paint() {
       countNum.textContent = n;
       countNum.classList.remove('pop');
@@ -930,7 +930,7 @@
       ring.classList.remove('pop');
       void ring.offsetWidth;
       ring.classList.add('pop');
-      tone(TICK[3 - n], 0.35, 'triangle', 0.22);
+      tone(480 + (TOTAL - n) * 45, 0.3, 'triangle', 0.22);
     }
     paint();
     var t = setInterval(function () {
