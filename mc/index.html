@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>小木世界工具站 · 服务器查询 / 地形地图 / 实用工具</title>
+<meta name="description" content="小木世界工具站：Minecraft 服务器在线状态查询、本服地形地图、坐标换算、种子与版本工具。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%236b4a2f'/%3E%3Crect width='32' height='13' fill='%235fbb46'/%3E%3Crect x='4' y='16' width='5' height='4' fill='%2355453a'/%3E%3Crect x='18' y='21' width='6' height='5' fill='%237a5a3d'/%3E%3Crect x='11' y='25' width='4' height='4' fill='%234d3e33'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0d120e; --bg2:#121a14; --panel:#17211a; --panel2:#1d2a20;
+  --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.14);
+  --txt:#e8f0e6; --dim:#93a596; --dim2:#6d7f72;
+  --grass:#7bd45b; --grass2:#59a83f; --dirt:#c9a267; --quartz:#e6e1d5;
+  --red:#e8635a; --blue:#5aa7e8; --gold:#e8b83f;
+  --radius:14px;
+  --mono:ui-monospace,SFMono-Regular,"Cascadia Mono",Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+html{background:#0b0f0c}
+body{min-height:100vh;min-height:100dvh;
+  background:
+    radial-gradient(1200px 600px at 50% -10%, #1b2a1e 0%, transparent 70%),
+    linear-gradient(180deg,#0d120e 0%, #0b0f0c 100%);
+  color:var(--txt);
+  font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,-apple-system,sans-serif;
+  min-height:100vh; line-height:1.6; -webkit-font-smoothing:antialiased;
+}
+a{color:var(--grass);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1080px;margin:0 auto;padding:0 18px 64px}
+
+/* ---------- header ---------- */
+header{display:flex;align-items:center;gap:14px;padding:26px 0 18px;flex-wrap:wrap}
+.logo{width:46px;height:46px;border-radius:10px;flex:0 0 auto;position:relative;overflow:hidden;
+  background:#6b4a2f;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 8px 18px -8px #000}
+.logo:before{content:"";position:absolute;inset:0 0 auto 0;height:40%;background:linear-gradient(180deg,#79cf57,#4f9a38)}
+.logo:after{content:"";position:absolute;left:6px;top:48%;width:6px;height:5px;background:#55453a;
+  box-shadow:14px 6px 0 0 #7a5a3d, 26px 12px 0 0 #43372d, 8px 22px 0 0 #5d4a3a, 31px 3px 0 0 #6f5238}
+.brand{flex:1 1 260px;min-width:200px}
+.brand h1{margin:0;font-size:21px;letter-spacing:.5px;font-weight:700}
+.brand h1 b{color:var(--grass)}
+.brand p{margin:2px 0 0;font-size:12px;color:var(--dim2);letter-spacing:2.4px;font-family:var(--mono)}
+.badge{font-size:12px;color:var(--dim);background:var(--panel);border:1px solid var(--line);
+  padding:6px 11px;border-radius:999px;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--dim2);box-shadow:0 0 0 3px rgba(255,255,255,.04)}
+.dot.on{background:var(--grass);box-shadow:0 0 0 3px rgba(123,212,91,.18);animation:pulse 2.4s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+
+/* ---------- tabs ---------- */
+nav.tabs{display:flex;gap:6px;padding:6px;background:var(--panel);border:1px solid var(--line);
+  border-radius:12px;margin:6px 0 22px;overflow:auto;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{
+  flex:1 1 0;min-width:104px;padding:10px 14px;border:0;border-radius:9px;cursor:pointer;
+  background:transparent;color:var(--dim);font-size:14px;font-weight:600;font-family:inherit;
+  transition:.18s;white-space:nowrap
+}
+nav.tabs button:hover{color:var(--txt);background:rgba(255,255,255,.04)}
+nav.tabs button.on{background:linear-gradient(180deg,#28402b,#1d2e20);color:#dcf5d2;
+  box-shadow:inset 0 0 0 1px rgba(123,212,91,.28),0 4px 14px -8px #000}
+
+/* ---------- cards ---------- */
+section.tab{display:none}
+section.tab.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.card{background:linear-gradient(180deg,var(--panel) 0%, #141d17 100%);border:1px solid var(--line);
+  border-radius:var(--radius);padding:18px;position:relative;overflow:hidden}
+.card+.card{margin-top:16px}
+.card h2{margin:0 0 12px;font-size:15px;font-weight:700;color:#dfeeda;display:flex;align-items:center;gap:8px}
+.card h2 span.k{font-size:11px;font-family:var(--mono);color:var(--dim2);font-weight:400;letter-spacing:1px}
+.hint{font-size:12.5px;color:var(--dim2);margin:10px 0 0}
+
+/* ---------- inputs ---------- */
+.row{display:flex;gap:10px;flex-wrap:wrap}
+input[type=text],input[type=number],select{
+  background:#0e1511;border:1px solid var(--line2);color:var(--txt);border-radius:10px;
+  padding:11px 13px;font-size:14px;font-family:inherit;outline:none;transition:.16s;min-width:0
+}
+input:focus,select:focus{border-color:rgba(123,212,91,.55);box-shadow:0 0 0 3px rgba(123,212,91,.12)}
+input::placeholder{color:#55685a}
+.grow{flex:1 1 240px}
+button.btn{
+  background:linear-gradient(180deg,#3f8a34,#2f6b27);border:1px solid #4c9c3d;color:#f3ffe9;
+  padding:11px 20px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;
+  transition:.16s;white-space:nowrap
+}
+button.btn:hover{filter:brightness(1.12)}
+button.btn:active{transform:translateY(1px)}
+button.btn.ghost{background:var(--panel2);border-color:var(--line2);color:var(--txt);font-weight:600}
+button.btn:disabled{opacity:.55;cursor:progress}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0}
+.chip{font-size:12.5px;color:var(--dim);border:1px dashed var(--line2);background:transparent;
+  border-radius:999px;padding:6px 12px;cursor:pointer;font-family:inherit;transition:.16s}
+.chip:hover{color:var(--grass);border-color:rgba(123,212,91,.5);border-style:solid}
+
+/* ---------- server result ---------- */
+.srv{display:none;margin-top:18px;border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:#101812}
+.srv.show{display:block}
+.srv .top{display:flex;gap:14px;align-items:center;padding:16px}
+.srv .icon{width:64px;height:64px;border-radius:8px;background:#0a0f0b;border:1px solid var(--line);
+  image-rendering:pixelated;flex:0 0 auto;object-fit:cover}
+.srv .ttl{flex:1 1 auto;min-width:0}
+.srv .ttl b{display:block;font-size:16px;letter-spacing:.2px}
+.srv .ttl small{color:var(--dim2);font-size:12px;font-family:var(--mono)}
+.motd{font-family:var(--mono);font-size:13px;color:#cfe6c6;white-space:pre-wrap;word-break:break-word;margin-top:6px}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:1px;background:var(--line);
+  border-top:1px solid var(--line)}
+.grid4 div{background:#0f1611;padding:12px 14px}
+.grid4 span{display:block;font-size:11px;color:var(--dim2);letter-spacing:1px;margin-bottom:3px}
+.grid4 b{font-size:15px;font-weight:700}
+.pill{display:inline-block;font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line2);color:var(--dim)}
+.pill.ok{color:#c9f5b6;border-color:rgba(123,212,91,.4);background:rgba(123,212,91,.1)}
+.pill.no{color:#f3b6b2;border-color:rgba(232,99,90,.4);background:rgba(232,99,90,.1)}
+.plist{display:flex;flex-wrap:wrap;gap:6px;padding:14px;border-top:1px solid var(--line)}
+.plist .pill{font-family:var(--mono)}
+.warn{margin-top:14px;font-size:13px;color:#f0cfa2;background:rgba(232,184,63,.08);
+  border:1px solid rgba(232,184,63,.3);border-radius:10px;padding:11px 13px}
+.warn.bad{color:#f6bcb8;background:rgba(232,99,90,.08);border-color:rgba(232,99,90,.3)}
+
+/* ---------- map ---------- */
+.mapbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.mapbar .spacer{flex:1}
+#mapbox{position:relative;border:1px solid var(--line2);border-radius:12px;overflow:hidden;
+  background:#0a120c;height:min(62vh,560px);cursor:grab;touch-action:none}
+#mapbox.drag{cursor:grabbing}
+#mapc{display:block;width:100%;height:100%}
+.maplegend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--dim);margin-top:10px}
+.maplegend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+#coord{position:absolute;right:10px;bottom:10px;font-family:var(--mono);font-size:12px;color:#b9d8ae;
+  background:rgba(8,14,9,.82);border:1px solid var(--line2);padding:5px 9px;border-radius:8px;pointer-events:none}
+.pois{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-top:14px}
+.pois button{text-align:left;background:#101812;border:1px solid var(--line);border-radius:10px;
+  padding:10px 12px;color:var(--txt);cursor:pointer;font-family:inherit;font-size:13px;transition:.15s}
+.pois button:hover{border-color:rgba(123,212,91,.45);background:#132016}
+.pois button small{display:block;color:var(--dim2);font-family:var(--mono);font-size:11px;margin-top:2px}
+
+/* ---------- tools ---------- */
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.tools .card{margin:0}
+.field{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.field label{font-size:12.5px;color:var(--dim);min-width:52px}
+.field input{flex:1 1 90px}
+.out{margin-top:12px;background:#0b110d;border:1px solid var(--line);border-radius:10px;
+  padding:12px 13px;font-family:var(--mono);font-size:13px;color:#cfe6c6;min-height:44px;
+  white-space:pre-wrap;word-break:break-all;position:relative}
+.copy{position:absolute;right:8px;top:8px;font-size:11px;padding:4px 9px;border-radius:7px;
+  background:#1c2a20;border:1px solid var(--line2);color:var(--dim);cursor:pointer;font-family:inherit}
+.copy:hover{color:var(--grass)}
+table.ver{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+table.ver th,table.ver td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+table.ver th{color:var(--dim2);font-weight:500;font-size:11.5px;letter-spacing:.6px}
+table.ver td:first-child{font-family:var(--mono)}
+footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);display:flex;gap:10px;
+  justify-content:space-between;flex-wrap:wrap;font-size:12px;color:var(--dim2)}
+@media(max-width:640px){
+  .srv .top{flex-wrap:wrap}
+  #mapbox{height:52vh}
+  .brand h1{font-size:18px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="logo" aria-hidden="true"></div>
+  <div class="brand">
+    <h1>小木<b>世界</b>工具站</h1>
+    <p>XIAOMU · MC TOOLS</p>
+  </div>
+  <div class="badge"><span class="dot" id="hdot"></span><span id="htxt">等待查询</span></div>
+</header>
+
+<nav class="tabs">
+  <button class="on" data-tab="srv">服务器查询</button>
+  <button data-tab="map">地形地图</button>
+  <button data-tab="tool">实用工具</button>
+</nav>
+
+<!-- ================= 服务器查询 ================= -->
+<section class="tab on" id="tab-srv">
+  <div class="card">
+    <h2>服务器在线状态 <span class="k">JAVA EDITION</span></h2>
+    <div class="row">
+      <input class="grow" id="addr" type="text" spellcheck="false" placeholder="服务器地址，支持域名 / IP / SRV，例如 play.example.com">
+      <button class="btn" id="go">查询</button>
+    </div>
+    <div class="chips">
+      <button class="chip" data-a="localhost:25565">本机 25565</button>
+      <button class="chip" data-a="play.cubecraft.net">示例 play.cubecraft.net</button>
+      <button class="chip" id="save">记住这个地址</button>
+    </div>
+    <p class="hint">直接用域名查询即可，客户端会自动走 SRV 记录；带端口就填 <code>host:端口</code>。数据来自 mcstatus.io / mcsrvstat.us 公共接口；Hypixel 等大服会屏蔽第三方查询，显示离线属正常。</p>
+
+    <div class="srv" id="srvbox">
+      <div class="top">
+        <img class="icon" id="sicon" alt="">
+        <div class="ttl">
+          <b id="sname">—</b>
+          <small id="saddr">—</small>
+          <div class="motd" id="smotd"></div>
+        </div>
+      </div>
+      <div class="grid4">
+        <div><span>状态</span><b id="sstate">—</b></div>
+        <div><span>版本</span><b id="sver">—</b></div>
+        <div><span>在线人数</span><b id="splayers">—</b></div>
+        <div><span>延迟</span><b id="sping">—</b></div>
+        <div><span>服务端</span><b id="ssoft">—</b></div>
+        <div><span>端口</span><b id="sport">—</b></div>
+      </div>
+      <div class="plist" id="slist"></div>
+    </div>
+    <div class="warn bad" id="serr" style="display:none"></div>
+  </div>
+</section>
+
+<!-- ================= 地形地图 ================= -->
+<section class="tab" id="tab-map">
+  <div class="card">
+    <h2>本服地形地图 <span class="k">按真实存档坐标</span></h2>
+    <div class="mapbar">
+      <button class="chip" data-scene="bw">起床战争</button>
+      <button class="chip" data-scene="hs">躲猫猫村</button>
+      <button class="chip" data-scene="lobby">大厅</button>
+      <button class="chip on" data-scene="all">全部</button>
+      <span class="spacer"></span>
+      <button class="btn ghost" id="zin">＋</button>
+      <button class="btn ghost" id="zout">－</button>
+      <button class="btn ghost" id="zreset">复位</button>
+    </div>
+    <div id="mapbox">
+      <canvas id="mapc"></canvas>
+      <div id="coord">X - Z -</div>
+    </div>
+    <div class="maplegend">
+      <span><i style="background:#e8635a"></i>红队</span>
+      <span><i style="background:#5aa7e8"></i>蓝队</span>
+      <span><i style="background:#7bd45b"></i>躲藏 / 大厅</span>
+      <span><i style="background:#e8b83f"></i>中路 / 关键点</span>
+      <span id="maphint">拖动平移 · 滚轮缩放</span>
+    </div>
+    <div class="pois" id="pois"></div>
+    <p class="hint" id="maphint2">坐标格式 X / Z（Y 为该区域地面高度）。点击下方地点可快速定位。</p>
+  </div>
+</section>
+
+<!-- ================= 实用工具 ================= -->
+<section class="tab" id="tab-tool">
+  <div class="tools">
+
+    <div class="card">
+      <h2>下界坐标换算 <span class="k">NETHER ↔ OVERWORLD</span></h2>
+      <div class="field"><label>主世界</label><input type="number" id="ovx" placeholder="X"><input type="number" id="ovz" placeholder="Z"></div>
+      <button class="btn ghost" id="toNether" style="margin-top:10px">主世界 → 下界</button>
+      <div class="field"><label>下界</label><input type="number" id="nex" placeholder="X"><input type="number" id="nez" placeholder="Z"></div>
+      <button class="btn ghost" id="toOver" style="margin-top:10px">下界 → 主世界</button>
+      <div class="out" id="netout">1 格下界 = 8 格主世界</div>
+    </div>
+
+    <div class="card">
+      <h2>两点距离 <span class="k">DISTANCE</span></h2>
+      <div class="field"><label>点 A</label><input type="number" id="ax" placeholder="X"><input type="number" id="az" placeholder="Z"></div>
+      <div class="field"><label>点 B</label><input type="number" id="bx" placeholder="X"><input type="number" id="bz" placeholder="Z"></div>
+      <button class="btn ghost" id="dist" style="margin-top:10px">计算</button>
+      <div class="out" id="distout">—</div>
+    </div>
+
+    <div class="card">
+      <h2>SRV 记录生成 <span class="k">免端口连接</span></h2>
+      <div class="field"><label>域名</label><input type="text" id="srvdom" placeholder="mc.example.com"></div>
+      <div class="field"><label>目标</label><input type="text" id="srvhost" placeholder="tunnel.host"></div>
+      <div class="field"><label>端口</label><input type="number" id="srvport" placeholder="25565"></div>
+      <button class="btn ghost" id="srvgen" style="margin-top:10px">生成记录</button>
+      <div class="out" id="srvout">在 DNS 面板添加一条 SRV 记录，玩家只填域名、不填端口。</div>
+    </div>
+
+    <div class="card">
+      <h2>种子工具 <span class="k">SEED</span></h2>
+      <div class="field"><label>种子</label><input type="text" id="seed" placeholder="留空则随机生成"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn ghost" id="seedgen">生成</button>
+        <a class="btn ghost" id="seedmap" style="padding:11px 20px;border-radius:10px;border:1px solid var(--line2);background:var(--panel2);color:var(--txt);font-weight:600;display:inline-block" target="_blank" rel="noopener">在 Chunkbase 看地形</a>
+      </div>
+      <div class="out" id="seedout">—</div>
+    </div>
+
+    <div class="card">
+      <h2>版本 / 协议号 <span class="k">PROTOCOL</span></h2>
+      <table class="ver">
+        <thead><tr><th>版本</th><th>协议号</th><th>说明</th></tr></thead>
+        <tbody id="vertab"></tbody>
+      </table>
+      <p class="hint">本服为 Paper 1.21.1，装了 ViaVersion 系列，低于 1.21 的客户端也能进。</p>
+    </div>
+
+  </div>
+</section>
+
+<footer>
+  <span>小木 · 我的世界工具站</span>
+  <span id="foot">server: 小木小游戏服（起床战争 / 躲猫猫）</span>
+</footer>
+</div>
+
+<script>
+/* ---------------- tab ---------------- */
+function showTab(name){
+  document.querySelectorAll('nav.tabs button').forEach(function(x){
+    x.classList.toggle('on', x.dataset.tab===name);
+  });
+  document.querySelectorAll('section.tab').forEach(function(x){
+    x.classList.toggle('on', x.id==='tab-'+name);
+  });
+  if(name==='map'){ try{ resize(); }catch(e){} }
+  if(history.replaceState){ history.replaceState(null,'','#'+name); }
+}
+document.querySelectorAll('nav.tabs button').forEach(function(b){
+  b.onclick=function(){ showTab(b.dataset.tab); };
+});
+(function(){
+  var h=(location.hash||'').replace('#','');
+  if(h==='map'||h==='tool'||h==='srv') showTab(h);
+})();
+
+/* ---------------- server query ---------------- */
+var $=function(id){return document.getElementById(id)};
+var addr=$('addr'), last="localhost:25565";
+try{ var saved=localStorage.getItem('xm_mc_addr'); if(saved){addr.value=saved;} }catch(e){}
+
+function strip(t){
+  if(!t) return '';
+  return String(t).replace(/\u00a7[0-9a-fk-orx]/gi,'');
+}
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]}) }
+
+async function query(host){
+  var box=$('srvbox'), err=$('serr');
+  err.style.display='none'; box.classList.remove('show');
+  $('go').disabled=true; $('go').textContent='查询中…';
+  var data=null, ping=null, src='';
+  try{
+    var r=await fetch('https://api.mcstatus.io/v2/status/java/'+encodeURIComponent(host),{cache:'no-store'});
+    if(r.ok){ data=await r.json(); src='mcstatus'; }
+  }catch(e){}
+  if(!data){
+    try{
+      var r2=await fetch('https://api.mcsrvstat.us/3/'+encodeURIComponent(host),{cache:'no-store'});
+      if(r2.ok){
+        var d2=await r2.json();
+        data={online:d2.online,host:d2.host,port:d2.port,
+          version:{name:d2.version},
+          players:{online:(d2.players&&d2.players.online)||0,max:(d2.players&&d2.players.max)||0,
+                   list:((d2.players&&d2.players.list)||[]).map(function(p){return {name_clean:p.name}})},
+          motd:{clean:(d2.motd&&d2.motd.clean)||''},icon:d2.icon,software:d2.software,
+          srv_record:d2.srv_record?{host:d2.host,port:d2.port}:null};
+        ping=(d2.debug&&d2.debug.ping)||null;
+        src='mcsrvstat';
+      }
+    }catch(e){}
+  }
+  $('go').disabled=false; $('go').textContent='查询';
+  if(!data){
+    err.textContent='查询失败：地址无响应或公共接口被拦截。检查地址是否写对（域名不带 http:// ），或换网络再试。';
+    err.style.display='block';
+    $('hdot').className='dot'; $('htxt').textContent='查询失败';
+    return;
+  }
+  var on=!!data.online;
+  $('hdot').className='dot'+(on?' on':'');
+  $('htxt').textContent=on?'查询成功 · 在线':'查询成功 · 离线';
+  box.classList.add('show');
+  $('sname').textContent=strip(data.host||host)+(data.srv_record?'（SRV）':'');
+  $('saddr').textContent=(data.ip_address?data.ip_address+' · ':'')+(data.port?('端口 '+data.port):'')+(ping?(' · '+ping+'ms'):'');
+  $('smotd').textContent=strip((data.motd&&data.motd.clean)||'').trim()||'（无 MOTD）';
+  $('sstate').innerHTML=on?'<span class="pill ok">在线</span>':'<span class="pill no">离线</span>';
+  var vn=(data.version&&(data.version.name||data.version.protocol))||'';
+  $('sver').textContent=vn?(isNaN(vn)?vn:('协议 '+vn)):'—';
+  $('splayers').textContent=((data.players&&data.players.online)||0)+' / '+((data.players&&data.players.max)||0);
+  $('sping').textContent=ping?(ping+' ms'):'—';
+  $('ssoft').textContent=(data.software&&(data.software.name||data.software))?'':'';
+  var soft=data.software&&(data.software.name||data.software);
+  $('ssoft').textContent=typeof soft==='string'&&soft?soft:'—';
+  $('sport').textContent=data.port||'25565(默认)';
+  var ic=data.icon;
+  if(ic&&String(ic).indexOf('data:image')===0){ $('sicon').src=ic; $('sicon').style.display='block'; }
+  else { $('sicon').removeAttribute('src'); $('sicon').style.display='none'; }
+  var list=(data.players&&data.players.list)||[];
+  $('slist').innerHTML=list.length? list.slice(0,80).map(function(p){
+    return '<span class="pill">'+esc(strip(p.name_clean||p.name_raw||p.name||''))+'</span>';
+  }).join('') : '<span class="pill">暂无玩家列表</span>';
+  try{ localStorage.setItem('xm_mc_addr',host); }catch(e){}
+}
+$('go').onclick=function(){ var v=addr.value.trim(); if(v) query(v); };
+addr.addEventListener('keydown',function(e){ if(e.key==='Enter'){ var v=addr.value.trim(); if(v) query(v); } });
+document.querySelectorAll('.chip[data-a]').forEach(function(c){
+  c.onclick=function(){ addr.value=c.dataset.a; query(c.dataset.a); };
+});
+$('save').onclick=function(){ try{ localStorage.setItem('xm_mc_addr',addr.value.trim()); $('save').textContent='已记住 ✓';
+  setTimeout(function(){$('save').textContent='记住这个地址'},1800);}catch(e){} };
+
+/* ---------------- map ---------------- */
+var AREAS=[
+  {n:'起床战争竞技场',x1:988,z1:988,x2:1072,z2:1012,t:'bw',fill:'rgba(232,99,90,.05)',stroke:'rgba(232,99,90,.35)'},
+  {n:'红队浮岛',x1:994,z1:994,x2:1006,z2:1006,t:'bw',fill:'rgba(232,99,90,.22)',stroke:'#e8635a'},
+  {n:'中岛',x1:1026,z1:996,x2:1034,z2:1004,t:'bw',fill:'rgba(232,184,63,.22)',stroke:'#e8b83f'},
+  {n:'蓝队浮岛',x1:1054,z1:994,x2:1066,z2:1006,t:'bw',fill:'rgba(90,167,232,.22)',stroke:'#5aa7e8'},
+  {n:'躲猫猫村',x1:-72,z1:18,x2:-18,z2:72,t:'hs',fill:'rgba(123,212,91,.07)',stroke:'rgba(123,212,91,.45)'},
+  {n:'抓捕者等候室',x1:-30,z1:60,x2:-24,z2:66,t:'hs',fill:'rgba(232,99,90,.16)',stroke:'rgba(232,99,90,.6)'}
+];
+var POIS=[
+  {n:'大厅出生点',x:0,z:0,t:'lobby',d:'石英平台中央，四周是加入牌'},
+  {n:'起床战争加入牌',x:3,z:0,t:'lobby',d:'右键牌子 或 /bw join xiaomu'},
+  {n:'躲猫猫加入牌',x:-3,z:0,t:'lobby',d:'右键牌子 或 /hs join'},
+  {n:'红队岛',x:1000,z:1000,t:'bw',d:'床在 x996 z1000，铜/铁/金刷怪点与商店'},
+  {n:'中岛',x:1030,z:1000,t:'bw',d:'两队争夺的中央资源岛'},
+  {n:'蓝队岛',x:1060,z:1000,t:'bw',d:'床在 x1064 z1000'},
+  {n:'躲藏者出生点',x:-40.5,z:35.5,t:'hs',d:'变方块躲进村子'},
+  {n:'躲猫猫大厅',x:-40.5,z:22.5,t:'hs',d:'等待开局'},
+  {n:'抓捕者出发点',x:-27,z:63,t:'hs',d:'封闭等候室，开局释放'}
+];
+var SCENES={ all:{x1:-96,z1:-16,x2:1104,z2:1032}, bw:{x1:980,z1:980,x2:1080,z2:1020},
+  hs:{x1:-82,z1:8,x2:-8,z2:82}, lobby:{x1:-24,z1:-24,x2:24,z2:24} };
+var cam={x:0,z:0,s:1}, MAPIMG=null, SCENE='all', MAPS={};
+var cv=$('mapc'), ctx=cv.getContext('2d'), box=$('mapbox');
+
+function resize(){
+  var r=box.getBoundingClientRect(), dpr=Math.min(window.devicePixelRatio||1,2);
+  cv.width=Math.max(320,Math.round(r.width*dpr));
+  cv.height=Math.max(200,Math.round(r.height*dpr));
+  draw();
+}
+function fitScene(k){
+  var s=SCENES[k]||SCENES.all;
+  SCENE = SCENES[k] ? k : 'all';
+  cam.x=(s.x1+s.x2)/2; cam.z=(s.z1+s.z2)/2;
+  var w=cv.width/ (window.devicePixelRatio>1?Math.min(window.devicePixelRatio,2):1);
+  var h=cv.height/ (window.devicePixelRatio>1?Math.min(window.devicePixelRatio,2):1);
+  cam.s=Math.min(w/(s.x2-s.x1), h/(s.z2-s.z1))*0.86;
+  draw();
+}
+function w2s(x,z){
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  return [ (x-cam.x)*cam.s*dpr + cv.width/2, (z-cam.z)*cam.s*dpr + cv.height/2 ];
+}
+function s2w(px,py){
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  return [ (px-cv.width/2)/(cam.s*dpr)+cam.x, (py-cv.height/2)/(cam.s*dpr)+cam.z ];
+}
+function draw(){
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.clearRect(0,0,cv.width,cv.height);
+  // background
+  var g=ctx.createLinearGradient(0,0,cv.width,cv.height);
+  g.addColorStop(0,'#0b140d'); g.addColorStop(1,'#0a0f0b');
+  ctx.fillStyle=g; ctx.fillRect(0,0,cv.width,cv.height);
+
+  // image layer（按当前场景取对应的真实存档底图）
+  var MI = (MAPS[SCENE]||MAPS.all||MAPIMG);
+  if(MI && MI.x2>MI.x1){
+    var a=w2s(MI.x1,MI.z1), b=w2s(MI.x2,MI.z2);
+    ctx.imageSmoothingEnabled=false;
+    ctx.globalAlpha=.95;
+    ctx.drawImage(MI.img,a[0],a[1],b[0]-a[0],b[1]-a[1]);
+    ctx.globalAlpha=1;
+  }
+
+  // grid
+  var step=16, sl=w2s(0,0), el=w2s(step,step);
+  var px=(el[0]-sl[0]);
+  if(px>10){
+    ctx.lineWidth=1;
+    var x0=Math.floor(s2w(0,0)[0]/step)*step, z0=Math.floor(s2w(0,0)[1]/step)*step;
+    var bx=s2w(cv.width,cv.height)[0], bz=s2w(cv.width,cv.height)[1];
+    ctx.strokeStyle='rgba(255,255,255,.055)';
+    for(var x=x0;x<=bx+step;x+=step){ var p1=w2s(x,0),p2=w2s(x,1);
+      ctx.beginPath(); ctx.moveTo(p1[0],0); ctx.lineTo(p1[0],cv.height); ctx.stroke(); }
+    for(var z=z0;z<=bz+step;z+=step){ var p=w2s(0,z);
+      ctx.beginPath(); ctx.moveTo(0,p[1]); ctx.lineTo(cv.width,p[1]); ctx.stroke(); }
+  }
+
+  // areas
+  AREAS.forEach(function(a){
+    var p1=w2s(a.x1,a.z1), p2=w2s(a.x2,a.z2);
+    var w=p2[0]-p1[0], h=p2[1]-p1[1];
+    if(w<2||h<2) return;
+    ctx.fillStyle=a.fill; ctx.fillRect(p1[0],p1[1],w,h);
+    ctx.strokeStyle=a.stroke; ctx.lineWidth=Math.max(1,Math.min(2.5,cam.s*dpr*0.12));
+    ctx.strokeRect(p1[0],p1[1],w,h);
+    if(w>86&&h>26){
+      ctx.fillStyle='rgba(232,244,226,.9)';
+      ctx.font='600 '+Math.min(13,Math.max(10,w/9))+'px system-ui,sans-serif';
+      ctx.fillText(a.n,p1[0]+6,p1[1]+16);
+    }
+  });
+
+  // pois
+  var showLabels = cam.s*dpr>1.15;
+  POIS.forEach(function(p){
+    var s=w2s(p.x,p.z);
+    if(s[0]<-40||s[1]<-40||s[0]>cv.width+40||s[1]>cv.height+40) return;
+    var col = p.t==='bw'? (p.x>1030?'#5aa7e8':'#e8635a') : p.t==='hs'? '#7bd45b' : '#e8b83f';
+    if(p.n==='中岛') col='#e8b83f';
+    ctx.beginPath(); ctx.arc(s[0],s[1],4.2*dpr,0,Math.PI*2); ctx.fillStyle=col; ctx.fill();
+    ctx.lineWidth=1.6*dpr; ctx.strokeStyle='rgba(8,14,9,.9)'; ctx.stroke();
+    if(showLabels){
+      ctx.font='600 '+(11.5*dpr)+'px system-ui,sans-serif';
+      var tw=ctx.measureText(p.n).width;
+      var lx=s[0]+8*dpr, ly=s[1]+3.5*dpr;
+      ctx.fillStyle='rgba(8,14,9,.66)';
+      ctx.fillRect(lx-3*dpr, ly-11*dpr, tw+6*dpr, 14*dpr);
+      ctx.fillStyle='#e9f6e3'; ctx.fillText(p.n, lx, ly);
+    }
+  });
+}
+
+/* poi list */
+(function(){
+  var box2=$('pois');
+  POIS.forEach(function(p){
+    var b=document.createElement('button');
+    b.innerHTML=esc(p.n)+'<small>X '+p.x+' · Z '+p.z+'</small>';
+    b.onclick=function(){ cam.x=p.x; cam.z=p.z; cam.s=Math.max(cam.s,3); draw(); };
+    b.title=p.d||'';
+    box2.appendChild(b);
+  });
+})();
+
+/* interactions */
+var drag=null;
+box.addEventListener('pointerdown',function(e){
+  drag={x:e.clientX,y:e.clientY,cx:cam.x,cz:cam.z}; box.classList.add('drag');
+  box.setPointerCapture(e.pointerId);
+});
+box.addEventListener('pointermove',function(e){
+  var r=box.getBoundingClientRect(), dpr=Math.min(window.devicePixelRatio||1,2);
+  if(drag){
+    cam.x=drag.cx-(e.clientX-drag.x)/ (cam.s*dpr);
+    cam.z=drag.cz-(e.clientY-drag.y)/ (cam.s*dpr);
+    draw();
+  }
+  var wx=s2w((e.clientX-r.left)*dpr,(e.clientY-r.top)*dpr);
+  $('coord').textContent='X '+wx[0].toFixed(0)+'  Z '+wx[1].toFixed(0);
+});
+box.addEventListener('pointerup',function(){ drag=null; box.classList.remove('drag'); });
+box.addEventListener('pointercancel',function(){ drag=null; box.classList.remove('drag'); });
+box.addEventListener('wheel',function(e){
+  e.preventDefault();
+  var f=e.deltaY<0?1.16:1/1.16;
+  cam.s=Math.max(0.25,Math.min(60,cam.s*f));
+  draw();
+},{passive:false});
+
+$('zin').onclick=function(){ cam.s=Math.min(60,cam.s*1.35); draw(); };
+$('zout').onclick=function(){ cam.s=Math.max(0.25,cam.s/1.35); draw(); };
+$('zreset').onclick=function(){ fitScene('all'); };
+document.querySelectorAll('.chip[data-scene]').forEach(function(c){
+  c.onclick=function(){
+    document.querySelectorAll('.chip[data-scene]').forEach(function(x){x.classList.remove('on')});
+    c.classList.add('on'); fitScene(c.dataset.scene);
+  };
+});
+window.addEventListener('resize',function(){ resize(); });
+
+/* 真实存档底图：每个场景可选一张（map-all / map-bw / map-hs / map-lobby） */
+['all','bw','hs','lobby'].forEach(function(k){
+  fetch('map-'+k+'.json',{cache:'no-cache'}).then(function(r){ return r.ok?r.json():null; }).then(function(m){
+    if(!m||!m.src) return;
+    var im=new Image();
+    im.onload=function(){
+      MAPS[k]={img:im,x1:m.x1,z1:m.z1,x2:m.x2,z2:m.z2};
+      if(k==='all'){
+        MAPIMG=MAPS.all;
+        var h=$('maphint'); if(h) h.textContent='真实存档渲染 · 拖动平移 · 滚轮缩放';
+        fitScene(SCENE);
+      } else { draw(); }
+    };
+    im.src=m.src;
+  }).catch(function(){});
+});
+
+/* ---------------- tools ---------------- */
+function out(id,txt){ $(id).textContent=txt; }
+$('toNether').onclick=function(){
+  var x=parseFloat($('ovx').value), z=parseFloat($('ovz').value);
+  if(isNaN(x)||isNaN(z)){ out('netout','请填写主世界 X 和 Z'); return; }
+  out('netout','下界坐标： X '+(x/8).toFixed(1)+'   Z '+(z/8).toFixed(1)+'\n（对应下界门放在这片区域即可上下相通）');
+};
+$('toOver').onclick=function(){
+  var x=parseFloat($('nex').value), z=parseFloat($('nez').value);
+  if(isNaN(x)||isNaN(z)){ out('netout','请填写下界 X 和 Z'); return; }
+  out('netout','主世界坐标： X '+(x*8).toFixed(0)+'   Z '+(z*8).toFixed(0));
+};
+$('dist').onclick=function(){
+  var ax=parseFloat($('ax').value),az=parseFloat($('az').value),
+      bx=parseFloat($('bx').value),bz=parseFloat($('bz').value);
+  if([ax,az,bx,bz].some(isNaN)){ out('distout','四个坐标都要填'); return; }
+  var dx=bx-ax, dz=bz-az, d=Math.sqrt(dx*dx+dz*dz);
+  var dir = Math.abs(dx)>Math.abs(dz) ? (dx>0?'东':'西') : (dz>0?'南':'北');
+  out('distout','直线距离 '+(Math.round(d*10)/10)+' 格\nΔX '+dx+'   ΔZ '+dz+'\n主要方向：偏'+dir);
+};
+$('srvgen').onclick=function(){
+  var dom=$('srvdom').value.trim(), host=$('srvhost').value.trim(), port=parseInt($('srvport').value);
+  if(!dom||!host||!port){ out('srvout','域名、目标主机、端口都要填'); return; }
+  out('srvout','记录类型： SRV\n主机记录： _minecraft._tcp.'+dom+'\n优先级/权重： 0 0\n端口： '+port+'\n记录值： '+host+'.');
+};
+$('seedgen').onclick=function(){
+  var v=$('seed').value.trim();
+  if(!v){ v=String(Math.floor(Math.random()*9000000000000)+1000000000000); $('seed').value=v; }
+  $('seedmap').href='https://www.chunkbase.com/apps/seed-map#seed='+encodeURIComponent(v);
+  out('seedout','种子： '+v+'\n点右侧按钮即可在新标签页查看地形结构');
+};
+$('seedmap').onclick=function(){ if(!$('seed').value.trim()) $('seedgen').click(); };
+
+var VERS=[['1.21.4','769'],['1.21.3','768'],['1.21.2','768'],['1.21.1','767'],['1.21','767'],
+  ['1.20.6','766'],['1.20.4','765'],['1.20.2','764'],['1.20.1','763'],['1.19.4','762'],
+  ['1.18.2','758'],['1.16.5','754'],['1.12.2','340'],['1.8.9','47']];
+/* 分享链接：?q=地址 自动查询 */
+(function(){
+  var q='';
+  try{ q=new URLSearchParams(location.search).get('q')||''; }catch(e){}
+  if(q){ addr.value=q; setTimeout(function(){ query(q); },80); }
+})();
+
+/* ---------------- init ---------------- */
+(function(){
+  var tb=$('vertab');
+  VERS.forEach(function(v){
+    var tr=document.createElement('tr');
+    tr.innerHTML='<td>'+v[0]+'</td><td>'+v[1]+'</td><td>'+(v[0]==='1.21.1'?'本服版本':'')+'</td>';
+    tb.appendChild(tr);
+  });
+  resize(); fitScene('bw');
+  document.querySelectorAll('.chip[data-scene]').forEach(function(x){ x.classList.toggle('on', x.dataset.scene==='bw'); });
+})();
+</script>
+</body>
+</html>
