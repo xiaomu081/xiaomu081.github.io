@@ -1,0 +1,17 @@
+{
+  "updated": "2026-12-29T13:25:05.568Z",
+  "teams": [
+    {
+      "id": "tmy8qni5cd7xo",
+      "name": "小木刷题",
+      "short": "GESP1",
+      "intro": "刷题",
+      "access": "public",
+      "listed": true,
+      "about": "一起刷题1111",
+      "owner": "xiaomu",
+      "members": [],
+      "created": 1798550705568
+    }
+  ]
+}
