@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-29T13:25:05.568Z",
+  "updated": "2026-12-29T13:27:42.982Z",
   "teams": [
     {
       "id": "tmy8qni5cd7xo",
@@ -10,8 +10,12 @@
       "listed": true,
       "about": "一起刷题1111",
       "owner": "xiaomu",
-      "members": [],
-      "created": 1798550705568
+      "members": [
+        "xuan",
+        "liu"
+      ],
+      "created": 1798550705568,
+      "updated": 1798550862982
     }
   ]
 }
