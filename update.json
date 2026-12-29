@@ -1,7 +1,7 @@
 {
-  "apkUrl": "https://gh-proxy.com/https://raw.githubusercontent.com/xiaomu081/xiaomu081.github.io/main/SmartLauncher.apk?v=18",
-  "apkUrlAlt": "https://raw.githubusercontent.com/xiaomu081/xiaomu081.github.io/main/SmartLauncher.apk?v=18",
-  "changelog": "1. 全部应用网格按屏幕宽度自动排布，遥控往右不会再选中看不见的应用；2. 新增「含系统应用」开关，可看到没有启动入口的应用并进入其应用信息页",
-  "versionName": "2.7",
-  "versionCode": 18
+  "versionCode": 19,
+  "apkUrlAlt": "https://raw.githubusercontent.com/xiaomu081/xiaomu081.github.io/main/SmartLauncher.apk?v=19",
+  "apkUrl": "https://gh-proxy.com/https://raw.githubusercontent.com/xiaomu081/xiaomu081.github.io/main/SmartLauncher.apk?v=19",
+  "versionName": "2.8",
+  "changelog": "1. 新增桌面设置：4 张内置壁纸可换；2. 首页栏目可自选应用（最多 3 个）；3. 开机时播放品牌开机画面，可关；4. 新增信号源页：列电视已注册输入源并切换；5. 设置入口改为自家设置页"
 }
