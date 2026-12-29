@@ -349,7 +349,7 @@
 <div id="start-screen" class="scene active">
   <div class="badge"><span class="dot"></span>2026 · 岁末</div>
   <h1>跨 年 之 夜</h1>
-  <div class="tagline">向 2027 出发</div>
+  <div class="tagline" id="clock-tip">距 2027 元旦 还有</div>
   <div class="clock">
     <div class="clock-item"><div class="clock-num" id="d-day">00</div><div class="clock-label">天</div></div>
     <div class="clock-item"><div class="clock-num" id="d-hour">00</div><div class="clock-label">时</div></div>
@@ -432,7 +432,26 @@
   var dmInput = document.getElementById('dm-input');
   var dmSend = document.getElementById('dm-send');
 
-  var TARGET = new Date('2027-01-01T00:00:00+08:00').getTime();
+  /* 0 点目标：元旦 / 春节（程序内自动触发） */
+  var TARGETS = [
+    { name: '2027 元旦', t: new Date('2027-01-01T00:00:00+08:00').getTime() },
+    { name: '2027 春节', t: new Date('2027-02-06T00:00:00+08:00').getTime() },
+    { name: '2028 元旦', t: new Date('2028-01-01T00:00:00+08:00').getTime() }
+  ];
+  var curTarget = null;
+  function pickTarget() {
+    var now = Date.now();
+    for (var i = 0; i < TARGETS.length; i++) {
+      if (TARGETS[i].t > now) return TARGETS[i];
+    }
+    return { name: '下一个新年', t: now + 31536000000 };
+  }
+  curTarget = pickTarget();
+  var clockTip = document.getElementById('clock-tip');
+  function refreshTip() {
+    clockTip.textContent = '距 ' + curTarget.name + ' 还有';
+  }
+  refreshTip();
 
   /* ============ 光标 ============ */
   var cursor = document.getElementById('cursor');
@@ -485,10 +504,11 @@
     osc.start(t);
     osc.stop(t + dur + 0.05);
   }
-  function boom() {
+  function boom(force) {
     var ctx = ensureAudio();
     if (!ctx) return;
     var t = ctx.currentTime;
+    var amp = force == null ? 1 : force;
     // 低频轰鸣
     var osc = ctx.createOscillator();
     var g = ctx.createGain();
@@ -496,7 +516,7 @@
     osc.frequency.setValueAtTime(120, t);
     osc.frequency.exponentialRampToValueAtTime(42, t + 0.35);
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(0.5, t + 0.01);
+    g.gain.linearRampToValueAtTime(0.5 * amp, t + 0.01);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
     osc.connect(g).connect(ctx.destination);
     osc.start(t); osc.stop(t + 0.55);
@@ -514,9 +534,12 @@
     lp.frequency.setValueAtTime(3200, t);
     lp.frequency.exponentialRampToValueAtTime(500, t + 0.3);
     var ng = ctx.createGain();
-    ng.gain.value = 0.42;
+    ng.gain.value = 0.42 * amp;
     src.connect(lp).connect(ng).connect(ctx.destination);
     src.start(t);
+  }
+  function whistle() {
+    tone(1400 + Math.random() * 500, 0.7, 'sine', 0.06);
   }
   function bell() {
     tone(1046.5, 1.6, 'sine', 0.18);
@@ -682,7 +705,7 @@
   /* ============ 真实倒计时时钟 ============ */
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
   function updateClock() {
-    var left = TARGET - Date.now();
+    var left = curTarget.t - Date.now();
     if (left < 0) left = 0;
     var d = Math.floor(left / 86400000);
     var h = Math.floor(left % 86400000 / 3600000);
@@ -695,15 +718,29 @@
     return left;
   }
   updateClock();
+
+  /* 到点前 3 秒自动开场：3-2-1 正好落在 00:00，无需任何点击 */
+  var autoArmed = true;
+  var autoStarted = false;
   var clockTimer = setInterval(function () {
     var left = updateClock();
     if (left <= 0) {
-      clearInterval(clockTimer);
-      if (!celebrateEl.classList.contains('active')) {
-        startCelebration(true);
-      }
+      // 目标已过，切到下一个节日并待命
+      curTarget = pickTarget();
+      refreshTip();
+      autoArmed = true;
+      autoStarted = false;
+      if (!celebrateEl.classList.contains('active')) startCelebration(true);
+      return;
     }
-  }, 250);
+    if (autoArmed && left <= 3000 && !autoStarted &&
+        !celebrateEl.classList.contains('active') &&
+        !countdownEl.classList.contains('active')) {
+      autoStarted = true;
+      startMusic();          // 程序内自动开声（浏览器允许时）
+      runCountdown();
+    }
+  }, 200);
 
   /* ============ 场景切换 ============ */
   function showScene(el) {
@@ -794,6 +831,8 @@
   function startCelebration(fromClock) {
     if (fwVideo && !fwVideo.paused) { try { fwVideo.pause(); } catch (err) {} }
     clearTimeout(videoTimer);
+    clearBoomTimers();
+    if (bgm && !muted) bgm.volume = 0.9;
     showScene(celebrateEl);
     running = true;
     bottomBar.style.display = 'flex';
@@ -833,6 +872,26 @@
 
   /* 烟花视频：3-2-1 之后播放，播完进入新年 */
   var videoTimer = null;
+  var boomTimers = [];
+  function clearBoomTimers() {
+    for (var i = 0; i < boomTimers.length; i++) clearTimeout(boomTimers[i]);
+    boomTimers = [];
+  }
+  // 视频本身的爆裂声：在画面节奏点上合成低频轰鸣 + 呼啸
+  function videoSoundscape() {
+    clearBoomTimers();
+    ensureAudio();
+    var beats = [300, 1150, 2050, 2950, 3900, 4800, 5550];
+    for (var i = 0; i < beats.length; i++) {
+      (function (i) {
+        boomTimers.push(setTimeout(function () {
+          if (!videoScene.classList.contains('active')) return;
+          boom(0.55 + (i % 3) * 0.12);
+          if (i % 2 === 0) whistle();
+        }, beats[i]));
+      })(i);
+    }
+  }
   function playFireworkVideo() {
     showScene(videoScene);
     clearTimeout(videoTimer);
@@ -841,6 +900,10 @@
       var p = fwVideo.play();
       if (p && p.catch) p.catch(function () { startCelebration(false); });
     } catch (err) { startCelebration(false); return; }
+    // 视频没有原声，这里补上烟花音效，并把背景音乐压低
+    ensureAudio();
+    if (bgm && !muted) bgm.volume = 0.35;
+    videoSoundscape();
     videoTimer = setTimeout(function () {
       if (videoScene.classList.contains('active')) startCelebration(false);
     }, 8000);
@@ -893,6 +956,39 @@
     clearInterval(window.__wishTimer);
   }
 
+  /* ============ 背景音乐：进页面就尝试播，点击前也有声 ============ */
+  var muted = false;
+  var musicOn = false;
+  var autoplayWarned = false;
+  function startMusic() {
+    if (muted) return;
+    ensureAudio();
+    var p = bgm.play();
+    if (p && p.then) {
+      p.then(function () { musicOn = true; })
+       .catch(function () {
+         musicOn = false;
+         if (!autoplayWarned) {
+           autoplayWarned = true;
+           showToast('点一下页面任意处，即可开启声音 🔊');
+         }
+       });
+    }
+  }
+  // 挂载即自动播放（浏览器允许时）
+  bgm.volume = 0.9;
+  startMusic();
+  window.addEventListener('load', startMusic);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) startMusic();
+  });
+  // 任意一次交互补一次解锁：不限于「开始」按钮
+  function unlockMusic() {
+    if (!muted && bgm.paused) startMusic();
+  }
+  document.addEventListener('pointerdown', unlockMusic, true);
+  document.addEventListener('touchstart', unlockMusic, true);
+
   startBtn.addEventListener('click', function () {
     if (!document.fullscreenElement) {
       var de = document.documentElement;
@@ -902,9 +998,7 @@
       }
     }
     ensureAudio();
-    // 在手势内启动音乐，保持播放
-    var p = bgm.play();
-    if (p && p.catch) p.catch(function () {});
+    startMusic();
     runCountdown();
   });
 
@@ -928,19 +1022,19 @@
     if (w) pushDanmaku(w, true);
     showToast('许愿灯升空 🏮');
   });
-  var muted = false;
   document.getElementById('btn-mute').addEventListener('click', function (e) {
     e.stopPropagation();
     var btn = e.currentTarget;
     muted = !muted;
     if (muted) { bgm.pause(); btn.querySelector('i').textContent = '🔇'; }
-    else { bgm.play().catch(function () {}); btn.querySelector('i').textContent = '🔊'; }
+    else { bgm.volume = 0.9; startMusic(); btn.querySelector('i').textContent = '🔊'; }
   });
   document.getElementById('btn-replay').addEventListener('click', function (e) {
     e.stopPropagation();
     resetAll();
+    bgm.volume = 0.9;
     bgm.currentTime = 0;
-    bgm.play().catch(function () {});
+    startMusic();
     runCountdown();
   });
 
