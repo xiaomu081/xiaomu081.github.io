@@ -113,6 +113,26 @@
     .content{padding:16px}
     .row3,.row2{grid-template-columns:1fr}
   }
+
+  /* ===== 团队 ===== */
+  .sw{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--dim);cursor:pointer;user-select:none}
+  .sw input{display:none}
+  .sw .track{width:38px;height:20px;border-radius:20px;background:#26313f;position:relative;transition:.18s;flex:none}
+  .sw .track:after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#8b98a8;transition:.18s}
+  .sw input:checked + .track{background:#14563a}
+  .sw input:checked + .track:after{left:20px;background:#3ddc84}
+  .tcard{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;background:var(--panel2)}
+  .tcard .th{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .tcard .th b{font-size:14px}
+  .tcard .tg{font-size:11px;padding:1px 7px;border-radius:6px;border:1px solid var(--line);color:var(--dim)}
+  .tcard .tg.mono{font-family:var(--mono);color:#8ecbff;border-color:#24425c}
+  .tcard .tg.on{color:var(--acc);border-color:#1f5c3d}
+  .tcard .td{font-size:12.5px;color:var(--dim);margin-top:8px;line-height:1.7}
+  .tcard .tm{font-size:11.5px;color:#44546a;margin-top:8px}
+  .tcard .tf{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
+  .mck{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px}
+  .mck label{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--txt);padding:4px 6px;border-radius:7px;cursor:pointer}
+  .mck label:hover{background:#161d27}
 </style>
 </head>
 <body>
@@ -172,6 +192,7 @@
   <div class="dash" id="dash" style="display:none">
     <nav class="side">
       <div class="nv on" data-p="acct">👥 账号管理</div>
+      <div class="nv" data-p="team">🏛 团队</div>
       <div class="nv" data-p="prob">📚 共享题库</div>
       <div class="nv" data-p="rev">✅ 题目审核 <span id="revBadge" style="font-size:10px;color:var(--warn)"></span></div>
       <div class="nv" data-p="set">⚙ 设置</div>
@@ -201,6 +222,18 @@
             <tbody id="uBody"></tbody>
           </table>
         </div>
+      </section>
+
+
+      <!-- 团队 -->
+      <section id="p-team" style="display:none">
+        <h1>团队管理</h1>
+        <div class="desc">给班级 / 小组建团队，分配成员；团队简称会作为团队题目的展示 ID 前缀。数据：data/compiler-teams.json</div>
+        <div class="toolbar">
+          <span class="cnt" id="tCnt"></span>
+          <span class="sp"><button class="btn btn-acc" id="tAdd">＋ 创建团队</button></span>
+        </div>
+        <div id="tList"></div>
       </section>
 
       <!-- 题库 -->
@@ -287,6 +320,56 @@
     <div class="foot">
       <button class="btn btn-ghost" id="rCancel">取消</button>
       <button class="btn btn-acc" id="rSave">重置</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- 创建 / 编辑团队 -->
+<div class="mask" id="tMask">
+  <div class="modal" style="width:min(640px,94vw)">
+    <h3 id="tmTitle">创建团队</h3>
+    <div class="sub">必填项打 *。团队简称用于团队题目的展示 ID 前缀，建议 2-6 个大写字母或数字。</div>
+    <div class="row2">
+      <div><label>团队名称 *　<span id="tmN1" style="color:var(--dim);font-size:11px">0/25</span></label><input type="text" id="tfName" maxlength="25" placeholder="例如：小木 GESP 一级冲刺班"></div>
+      <div><label>团队简称 *（团队题目展示 ID 前缀）　<span id="tmN2" style="color:var(--dim);font-size:11px">0/10</span></label><input type="text" id="tfShort" maxlength="10" placeholder="例如：GESP1"></div>
+    </div>
+    <label>团队简介 *　<span id="tmN3" style="color:var(--dim);font-size:11px">0/50</span></label>
+    <input type="text" id="tfIntro" maxlength="50" placeholder="一句话说明这个团队做什么">
+    <div class="row2">
+      <div>
+        <label>团队权限 *</label>
+        <select id="tfAccess">
+          <option value="public">公开团队（所有人可见）</option>
+          <option value="apply">申请加入（访客可申请）</option>
+          <option value="private">私有团队（仅成员可见）</option>
+        </select>
+      </div>
+      <div>
+        <label>是否可见 *</label>
+        <label class="sw" style="margin-top:9px"><input type="checkbox" id="tfListed" checked><span class="track"></span><span id="tmListed">在团队列表显示</span></label>
+      </div>
+    </div>
+    <label>团队描述</label>
+    <textarea id="tfAbout" rows="5" placeholder="团队规则、每周任务、练习安排……"></textarea>
+    <div class="status" id="tmStatus"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">
+      <button class="btn btn-ghost" id="tmCancel">取消</button>
+      <button class="btn btn-acc" id="tmSave">保存团队</button>
+    </div>
+  </div>
+</div>
+
+<!-- 团队成员 -->
+<div class="mask" id="mMask">
+  <div class="modal" style="width:min(560px,94vw)">
+    <h3 id="mmTitle">团队成员</h3>
+    <div class="sub" id="mmSub"></div>
+    <div class="mck" id="mmList"></div>
+    <div class="status" id="mmStatus"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">
+      <button class="btn btn-ghost" id="mmCancel">取消</button>
+      <button class="btn btn-acc" id="mmSave">保存成员</button>
     </div>
   </div>
 </div>
@@ -398,7 +481,7 @@ const rndSalt = () => Math.random().toString(36).slice(2, 10) + Date.now().toStr
 /* ===== 状态 ===== */
 let session = null;
 try { session = JSON.parse(localStorage.getItem(SES_KEY) || 'null'); } catch(e){}
-let usersDoc = null, problemsDoc = null, resultsDoc = null, joinsDoc = null, bootMode = false, loadErr = '';
+let usersDoc = null, problemsDoc = null, resultsDoc = null, joinsDoc = null, teamsDoc = null, bootMode = false, loadErr = '';
 
 async function loadAll(){
   loadErr = '';
@@ -406,6 +489,7 @@ async function loadAll(){
   try { problemsDoc = await ghRead('data/compiler-problems.json'); } catch(e){ problemsDoc = null; if (!loadErr) loadErr = e.message; }
   try { resultsDoc = await ghRead('data/compiler-results.json'); } catch(e){ resultsDoc = null; }
   try { joinsDoc = await ghRead('data/compiler-joins.json'); } catch(e){ joinsDoc = null; }
+  try { teamsDoc = await ghRead('data/compiler-teams.json'); } catch(e){ teamsDoc = null; }
   bootMode = !loadErr && (!usersDoc || !Array.isArray(usersDoc.json.users) || !usersDoc.json.users.length);
   if (session && !bootMode) {
     const u = usersDoc.json.users.find(x => x.u === session.u);
@@ -448,7 +532,7 @@ function route(){
     $('gBoot').style.display = 'none';
     $('gGo').textContent = '登录';
   }
-  if (isAdmin) { renderAccounts(); renderJoins(); renderProblems(); renderReview(); renderSettings(); }
+  if (isAdmin) { renderAccounts(); renderJoins(); renderTeams(); renderProblems(); renderReview(); renderSettings(); }
 }
 
 /* ===== 登录 ===== */
@@ -503,7 +587,7 @@ $('dLogout').addEventListener('click', doLogout);
 document.querySelectorAll('nav.side .nv').forEach(n => n.addEventListener('click', () => {
   document.querySelectorAll('nav.side .nv').forEach(x => x.classList.remove('on'));
   n.classList.add('on');
-  ['acct','prob','rev','set'].forEach(k => $('p-' + k).style.display = k === n.dataset.p ? '' : 'none');
+  ['acct','team','prob','rev','set'].forEach(k => $('p-' + k).style.display = k === n.dataset.p ? '' : 'none');
 }));
 
 /* ===== 账号管理 ===== */
@@ -809,6 +893,136 @@ async function joinAction(action, id){
     } catch(e){ toast('失败：' + e.message); }
   }
 }
+
+/* ===== 团队管理 ===== */
+const teams = () => (teamsDoc && teamsDoc.json && Array.isArray(teamsDoc.json.teams)) ? teamsDoc.json.teams : [];
+let editingTeamId = null;
+const ACCESS_TXT = { public: '公开团队', apply: '申请加入', private: '私有团队' };
+
+function renderTeams(){
+  const list = teams();
+  $('tCnt').textContent = list.length ? '共 ' + list.length + ' 个团队' : '还没有团队，点右边「创建团队」开始';
+  $('tList').innerHTML = list.length ? list.map(t => {
+    const mem = Array.isArray(t.members) ? t.members : [];
+    return '<div class="tcard">' +
+      '<div class="th"><b>' + esc(t.name) + '</b>' +
+        '<span class="tg mono">' + esc(t.short || '—') + '</span>' +
+        '<span class="tg ' + (t.listed === false ? '' : 'on') + '">' + (t.listed === false ? '列表隐藏' : '列表显示') + '</span>' +
+        '<span class="tg">' + (ACCESS_TXT[t.access] || '公开团队') + '</span>' +
+        '<span style="flex:1"></span><span class="tg">' + mem.length + ' 人</span></div>' +
+      (t.intro ? '<div class="td">' + esc(t.intro) + '</div>' : '') +
+      (mem.length ? '<div class="tm">成员：' + mem.map(esc).join('、') + '</div>' : '<div class="tm">还没有成员，点「成员」把人加进来</div>') +
+      '<div class="tf">' +
+        '<button class="btn-mini" data-tact="members" data-id="' + esc(t.id) + '">成员</button>' +
+        '<button class="btn-mini" data-tact="edit" data-id="' + esc(t.id) + '">编辑</button>' +
+        '<button class="btn-mini danger" data-tact="del" data-id="' + esc(t.id) + '">删除</button>' +
+      '</div></div>';
+  }).join('') : '<div style="color:#44546a;font-size:12.5px;padding:16px 2px">团队用于把成员按班级/小组分组，团队简称会成为团队题目的 ID 前缀。</div>';
+  $('tList').querySelectorAll('button[data-tact]').forEach(b => b.addEventListener('click', () => teamAction(b.dataset.tact, b.dataset.id)));
+}
+
+function openTeam(id){
+  editingTeamId = id || null;
+  const t = id ? teams().find(x => x.id === id) : null;
+  $('tmTitle').textContent = t ? '编辑团队' : '创建团队';
+  $('tfName').value = t ? (t.name || '') : '';
+  $('tfShort').value = t ? (t.short || '') : '';
+  $('tfIntro').value = t ? (t.intro || '') : '';
+  $('tfAccess').value = t ? (t.access || 'public') : 'public';
+  $('tfListed').checked = t ? t.listed !== false : true;
+  $('tfAbout').value = t ? (t.about || '') : '';
+  $('tmStatus').className = 'status'; $('tmStatus').textContent = '';
+  syncTeamCounters();
+  $('tMask').classList.add('open');
+  $('tfName').focus();
+}
+function syncTeamCounters(){
+  $('tmN1').textContent = $('tfName').value.length + '/25';
+  $('tmN2').textContent = $('tfShort').value.length + '/10';
+  $('tmN3').textContent = $('tfIntro').value.length + '/50';
+  $('tmListed').textContent = $('tfListed').checked ? '在团队列表显示' : '在团队列表隐藏';
+}
+async function saveTeam(){
+  const name = $('tfName').value.trim(), short = $('tfShort').value.trim().toUpperCase();
+  const intro = $('tfIntro').value.trim(), access = $('tfAccess').value;
+  const listed = $('tfListed').checked, about = $('tfAbout').value.trim();
+  if (!name) { setStatus('tmStatus', 'err', '请填写团队名称'); return; }
+  if (!short) { setStatus('tmStatus', 'err', '请填写团队简称'); return; }
+  if (!/^[A-Z0-9]{2,10}$/.test(short)) { setStatus('tmStatus', 'err', '团队简称用 2-10 位字母或数字'); return; }
+  const dup = teams().find(x => x.short === short && x.id !== editingTeamId);
+  if (dup) { setStatus('tmStatus', 'err', '简称「' + short + '」已被团队「' + dup.name + '」占用'); return; }
+  if (!intro) { setStatus('tmStatus', 'err', '请填写团队简介'); return; }
+  $('tmSave').disabled = true;
+  try {
+    const list = teams().slice();
+    if (editingTeamId) {
+      const i = list.findIndex(x => x.id === editingTeamId);
+      if (i < 0) throw new Error('团队不存在');
+      list[i] = Object.assign({}, list[i], { name: name, short: short, intro: intro, access: access, listed: listed, about: about, updated: Date.now() });
+    } else {
+      list.unshift({ id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name, short: short, intro: intro, access: access, listed: listed, about: about, owner: session.u, members: [], created: Date.now() });
+    }
+    await ghWrite('data/compiler-teams.json', { updated: new Date().toISOString(), teams: list }, 'compiler: ' + (editingTeamId ? '编辑团队 ' : '创建团队 ') + name);
+    await loadAll(); renderTeams();
+    $('tMask').classList.remove('open');
+    toast(editingTeamId ? '团队已更新' : '团队「' + name + '」已创建');
+  } catch(e){ setStatus('tmStatus', 'err', e.message); }
+  $('tmSave').disabled = false;
+}
+
+let memberTeamId = null;
+function openMembers(id){
+  const t = teams().find(x => x.id === id);
+  if (!t) return;
+  memberTeamId = id;
+  const mem = Array.isArray(t.members) ? t.members : [];
+  $('mmTitle').textContent = '👥 ' + t.name + ' · 成员';
+  $('mmSub').textContent = '勾选要加入这个团队的账号，保存后生效。成员可直接用各自账号登录刷题。';
+  const list = users();
+  $('mmList').innerHTML = list.length ? list.map(x =>
+    '<label><input type="checkbox" value="' + esc(x.u) + '"' + (mem.includes(x.u) ? ' checked' : '') + '>' +
+    '<span>' + esc(x.u) + (x.role === 'admin' ? ' <span style="font-size:10px;color:var(--dim)">博主</span>' : '') + '</span></label>'
+  ).join('') : '<div style="color:#44546a;font-size:12.5px">还没有账号，先到「账号管理」创建。</div>';
+  $('mmStatus').className = 'status'; $('mmStatus').textContent = '';
+  $('mMask').classList.add('open');
+}
+async function saveMembers(){
+  const t = teams().find(x => x.id === memberTeamId);
+  if (!t) return;
+  const picked = [...$('mmList').querySelectorAll('input[type=checkbox]:checked')].map(i => i.value);
+  $('mmSave').disabled = true;
+  try {
+    const list = teams().map(x => x.id === memberTeamId ? Object.assign({}, x, { members: picked, updated: Date.now() }) : x);
+    await ghWrite('data/compiler-teams.json', { updated: new Date().toISOString(), teams: list }, 'compiler: 更新团队成员 ' + t.name);
+    await loadAll(); renderTeams();
+    $('mMask').classList.remove('open');
+    toast('已更新「' + t.name + '」成员，共 ' + picked.length + ' 人');
+  } catch(e){ setStatus('mmStatus', 'err', e.message); }
+  $('mmSave').disabled = false;
+}
+async function teamAction(act, id){
+  if (act === 'edit') { openTeam(id); return; }
+  if (act === 'members') { openMembers(id); return; }
+  const t = teams().find(x => x.id === id);
+  if (!t) return;
+  if (!confirm('删除团队「' + t.name + '」？成员账号不会被删除，只是移出团队。')) return;
+  try {
+    await ghWrite('data/compiler-teams.json', { updated: new Date().toISOString(), teams: teams().filter(x => x.id !== id) }, 'compiler: 删除团队 ' + t.name);
+    await loadAll(); renderTeams();
+    toast('已删除团队「' + t.name + '」');
+  } catch(e){ toast('失败：' + e.message); }
+}
+
+$('tAdd').addEventListener('click', () => openTeam(null));
+$('tmCancel').addEventListener('click', () => $('tMask').classList.remove('open'));
+$('tmSave').addEventListener('click', saveTeam);
+$('mmCancel').addEventListener('click', () => $('mMask').classList.remove('open'));
+$('mmSave').addEventListener('click', saveMembers);
+['tfName','tfShort','tfIntro'].forEach(k => $(k).addEventListener('input', syncTeamCounters));
+$('tfListed').addEventListener('change', syncTeamCounters);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { $('tMask').classList.remove('open'); $('mMask').classList.remove('open'); }
+});
 </script>
 </body>
 </html>
