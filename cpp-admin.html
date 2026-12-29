@@ -107,7 +107,9 @@
   .toast.show{opacity:1;transform:translate(-50%,0)}
   @media (max-width:760px){
     main{flex-direction:column}
-    nav.side{width:100%;flex-direction:row;border-right:none;border-bottom:1px solid var(--line);padding:8px}
+    .dash{flex-direction:column;min-height:0}
+    nav.side{width:100%;flex-direction:row;border-right:none;border-bottom:1px solid var(--line);padding:8px;overflow-x:auto}
+    nav.side .nv{white-space:nowrap}
     nav.side .nv{padding:8px 12px;font-size:12.5px}
     nav.side .foot{display:none}
     .content{padding:16px}
@@ -133,6 +135,45 @@
   .mck{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px}
   .mck label{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--txt);padding:4px 6px;border-radius:7px;cursor:pointer}
   .mck label:hover{background:#161d27}
+
+  /* ===== 团队列表（卡片网格） ===== */
+  .tpanel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  .tsearch{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .tl{font-size:14px;font-weight:600;color:var(--txt)}
+  .tin{position:relative;flex:1;min-width:200px;max-width:420px}
+  .tin input{width:100%;padding-right:34px}
+  .tin span{position:absolute;right:11px;top:50%;transform:translateY(-50%);font-size:13px;color:#44546a;pointer-events:none}
+  .tbtn-mine{background:#3a2a12;color:#f0a020;border:1px solid #5a3f18}
+  .tbtn-mine.on{background:#5a3f18;color:#ffcb6b}
+  .tbtn-new{background:#12405f;color:#5ab6ff;border:1px solid #1c5d86}
+  .tfilter{display:flex;align-items:center;gap:8px;margin-top:14px;flex-wrap:wrap}
+  .chip{background:transparent;border:1px solid var(--line);color:var(--dim);border-radius:8px;padding:5px 12px;font-size:12.5px;cursor:pointer}
+  .chip:hover{border-color:var(--acc2)}
+  .chip.on{background:#12405f;color:#8ecbff;border-color:#1c5d86}
+  .chip.pub{color:#3ddc84;border-color:#1f5c3d}
+  .chip.app{color:#f0a020;border-color:#5a3f18}
+  .chip.prv{color:#ff6b8a;border-color:#6b2f38}
+  .chip.on.pub{background:#0f2a1d}
+  .chip.on.app{background:#2a1e0f}
+  .chip.on.prv{background:#2a1319}
+  .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;margin-top:14px}
+  .tcard{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative;min-height:132px}
+  .tcard:hover{border-color:var(--acc2)}
+  .tcard.private{background:#1a1014;border-color:#3a2028}
+  .tcard.apply{background:#191410;border-color:#3d2e18}
+  .tcard.public{background:#0e1713;border-color:#22392d}
+  .tcover{width:92px;flex:none;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:15px;font-weight:700;letter-spacing:1px;color:#fff;background:linear-gradient(160deg,var(--c1),var(--c2));writing-mode:vertical-rl;text-orientation:upright;overflow:hidden}
+  .tbody{flex:1;padding:10px 12px;min-width:0;display:flex;flex-direction:column}
+  .ttitle{font-size:14px;font-weight:600;padding-bottom:8px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tintro{font-size:12px;color:var(--dim);margin-top:8px;line-height:1.6;flex:1;max-height:46px;overflow:hidden}
+  .tfoot{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:10px;font-size:11.5px;color:#7f8ea3}
+  .tpg{font-size:11px;padding:1px 7px;border-radius:5px;border:1px solid}
+  .tpg.public{color:#3ddc84;border-color:#1f5c3d}
+  .tpg.apply{color:#f0a020;border-color:#5a3f18}
+  .tpg.private{color:#ff6b8a;border-color:#6b2f38}
+  .tacts{position:absolute;right:8px;top:8px;display:flex;gap:5px;opacity:.35;transition:.15s}
+  .tcard:hover .tacts{opacity:1}
+  .tempty{grid-column:1/-1;color:#44546a;font-size:12.5px;padding:22px 4px;text-align:center;border:1px dashed var(--line);border-radius:12px}
 </style>
 </head>
 <body>
@@ -229,11 +270,27 @@
       <section id="p-team" style="display:none">
         <h1>团队管理</h1>
         <div class="desc">给班级 / 小组建团队，分配成员；团队简称会作为团队题目的展示 ID 前缀。数据：data/compiler-teams.json</div>
-        <div class="toolbar">
-          <span class="cnt" id="tCnt"></span>
-          <span class="sp"><button class="btn btn-acc" id="tAdd">＋ 创建团队</button></span>
+        <div class="tpanel">
+          <div class="tsearch">
+            <div class="tl">搜索团队</div>
+            <div class="tin">
+              <input type="text" id="tSearch" placeholder="输入关键词">
+              <span>🔍</span>
+            </div>
+            <button class="btn tbtn-mine" id="tMine">◎ 我的团队</button>
+            <button class="btn tbtn-new" id="tAdd">＋ 创建团队</button>
+          </div>
+          <div class="tfilter">
+            <span class="tl">团队权限</span>
+            <button class="chip on" data-f="all">全部</button>
+            <button class="chip pub" data-f="public">公开团队</button>
+            <button class="chip app" data-f="apply">保护团队</button>
+            <button class="chip prv" data-f="private">私有团队</button>
+            <span style="flex:1"></span>
+            <span class="cnt" id="tCnt"></span>
+          </div>
         </div>
-        <div id="tList"></div>
+        <div class="tgrid" id="tList"></div>
       </section>
 
       <!-- 题库 -->
@@ -899,25 +956,58 @@ const teams = () => (teamsDoc && teamsDoc.json && Array.isArray(teamsDoc.json.te
 let editingTeamId = null;
 const ACCESS_TXT = { public: '公开团队', apply: '申请加入', private: '私有团队' };
 
+let teamFilter = 'all', teamSearch = '', teamMine = false;
+const TCOL = [['#1f6feb','#0d2f5c'],['#8a3ffc','#33195c'],['#0f8a5f','#083327'],['#c2410c','#521a05'],['#b91c6b','#4d0d2c'],['#0e7490','#06323d']];
+function teamColor(id){
+  let h = 0; const str = String(id || 't');
+  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+  return TCOL[h % TCOL.length];
+}
 function renderTeams(){
-  const list = teams();
-  $('tCnt').textContent = list.length ? '共 ' + list.length + ' 个团队' : '还没有团队，点右边「创建团队」开始';
-  $('tList').innerHTML = list.length ? list.map(t => {
+  const all = teams();
+  const q = teamSearch.trim().toLowerCase();
+  const list = all.filter(t => {
+    if (teamFilter !== 'all' && (t.access || 'public') !== teamFilter) return false;
+    if (teamMine) {
+      const m = Array.isArray(t.members) ? t.members : [];
+      if (t.owner !== session.u && !m.includes(session.u)) return false;
+    }
+    if (q) {
+      const hay = ((t.name || '') + ' ' + (t.intro || '') + ' ' + (t.short || '')).toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  $('tCnt').textContent = list.length + ' / ' + all.length + ' 个团队';
+  if (!list.length) {
+    $('tList').innerHTML = '<div class="tempty">' + (all.length ? '没有符合筛选条件的团队，换个权限或关键词试试' : '还没有团队，点右上角「＋ 创建团队」开始') + '</div>';
+    return;
+  }
+  $('tList').innerHTML = list.map(t => {
     const mem = Array.isArray(t.members) ? t.members : [];
-    return '<div class="tcard">' +
-      '<div class="th"><b>' + esc(t.name) + '</b>' +
-        '<span class="tg mono">' + esc(t.short || '—') + '</span>' +
-        '<span class="tg ' + (t.listed === false ? '' : 'on') + '">' + (t.listed === false ? '列表隐藏' : '列表显示') + '</span>' +
-        '<span class="tg">' + (ACCESS_TXT[t.access] || '公开团队') + '</span>' +
-        '<span style="flex:1"></span><span class="tg">' + mem.length + ' 人</span></div>' +
-      (t.intro ? '<div class="td">' + esc(t.intro) + '</div>' : '') +
-      (mem.length ? '<div class="tm">成员：' + mem.map(esc).join('、') + '</div>' : '<div class="tm">还没有成员，点「成员」把人加进来</div>') +
-      '<div class="tf">' +
+    const acc = t.access || 'public';
+    const c = teamColor(t.id);
+    const accTxt = ACCESS_TXT[acc] || '公开团队';
+    return '<div class="tcard ' + acc + '">' +
+      '<div class="tcover" style="--c1:' + c[0] + ';--c2:' + c[1] + '">' + esc(t.short || t.name || '—') + '</div>' +
+      '<div class="tbody">' +
+        '<div class="ttitle" style="color:' + (acc === 'private' ? '#ff6b8a' : acc === 'apply' ? '#f0a020' : '#3ddc84') + '">' + esc(t.name) + '</div>' +
+        '<div class="tintro">' + esc(t.intro || '（没有填写简介）') + '</div>' +
+        '<div class="tfoot">' +
+          '<span>👤 ' + esc(t.owner || '—') + '</span>' +
+          '<span>👥 ×' + mem.length + '</span>' +
+          '<span class="tpg ' + acc + '">' + accTxt + '</span>' +
+          (t.listed === false ? '<span class="tpg">列表隐藏</span>' : '') +
+          '<span>🕐 ' + fmtDate(t.created) + '</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="tacts">' +
         '<button class="btn-mini" data-tact="members" data-id="' + esc(t.id) + '">成员</button>' +
         '<button class="btn-mini" data-tact="edit" data-id="' + esc(t.id) + '">编辑</button>' +
         '<button class="btn-mini danger" data-tact="del" data-id="' + esc(t.id) + '">删除</button>' +
-      '</div></div>';
-  }).join('') : '<div style="color:#44546a;font-size:12.5px;padding:16px 2px">团队用于把成员按班级/小组分组，团队简称会成为团队题目的 ID 前缀。</div>';
+      '</div>' +
+    '</div>';
+  }).join('');
   $('tList').querySelectorAll('button[data-tact]').forEach(b => b.addEventListener('click', () => teamAction(b.dataset.tact, b.dataset.id)));
 }
 
@@ -1014,6 +1104,18 @@ async function teamAction(act, id){
 }
 
 $('tAdd').addEventListener('click', () => openTeam(null));
+$('tSearch').addEventListener('input', () => { teamSearch = $('tSearch').value; renderTeams(); });
+document.querySelectorAll('.tfilter .chip').forEach(c => c.addEventListener('click', () => {
+  teamFilter = c.dataset.f;
+  document.querySelectorAll('.tfilter .chip').forEach(x => x.classList.remove('on'));
+  c.classList.add('on');
+  renderTeams();
+}));
+$('tMine').addEventListener('click', () => {
+  teamMine = !teamMine;
+  $('tMine').classList.toggle('on', teamMine);
+  renderTeams();
+});
 $('tmCancel').addEventListener('click', () => $('tMask').classList.remove('open'));
 $('tmSave').addEventListener('click', saveTeam);
 $('mmCancel').addEventListener('click', () => $('mMask').classList.remove('open'));
