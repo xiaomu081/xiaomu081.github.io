@@ -892,6 +892,12 @@ function openJoin(){
     mv.style.display = 'block'; go.style.display = 'none';
     $('jmName').textContent = session.u;
     $('jmRole').textContent = session.role === 'admin' ? '博主' : '团队成员';
+    const jt = $('jmTeams'); if (jt) jt.textContent = '';
+    ghRead('data/compiler-teams.json').then(d => {
+      const list = (d && d.json && Array.isArray(d.json.teams)) ? d.json.teams : [];
+      const mine = list.filter(t => Array.isArray(t.members) && t.members.includes(session.u));
+      if (mine.length && jt) jt.innerHTML = '所属团队：' + mine.map(t => esc(t.name) + (t.short ? '（' + esc(t.short) + '）' : '')).join('、');
+    }).catch(() => {});
     $('joinSub').textContent = '你已经在团队里了。想拉别人进来？只有博主能加成员，把用户名发给博主即可。';
   } else {
     rv.style.display = 'block'; go.textContent = '提交入队申请';
@@ -969,6 +975,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
       <div class="urow" style="border:1px solid var(--line);border-radius:10px;display:flex;align-items:center;gap:10px;padding:8px 12px">
         <span>✅</span><b id="jmName"></b><span id="jmRole" style="font-size:11px;color:#7f8ea3"></span>
       </div>
+      <div id="jmTeams" style="font-size:11.5px;color:#7f8ea3;margin-top:8px;line-height:1.7"></div>
     </div>
     <div class="mstatus" id="jStatus"></div>
     <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap">
