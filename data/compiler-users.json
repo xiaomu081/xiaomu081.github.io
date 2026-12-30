@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-30T13:43:36.294Z",
+  "updated": "2026-12-30T13:44:30.054Z",
   "users": [
     {
       "u": "xiaomu",
@@ -21,13 +21,6 @@
       "ph": "2f35ebf20c38b72c12d8c9fd878f6b8a4b72501af60734edcfd8ec4385309e18",
       "role": "user",
       "created": 1798550613957
-    },
-    {
-      "u": "tester_xm",
-      "salt": "e425e5ef2e04",
-      "ph": "681f7d1fc869a2df86921db059b75ba41bd210326c15251f6cee25b2a5034911",
-      "role": "user",
-      "created": 1798638216293
     }
   ]
 }
