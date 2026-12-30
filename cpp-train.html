@@ -409,6 +409,7 @@ async function hashPass(salt, pass){
   for (let i = 0; i < s.length; i++) { h1 = Math.imul(h1 ^ s.charCodeAt(i), 16777619) >>> 0; h2 = Math.imul(h2 + s.charCodeAt(i), 2654435761) >>> 0; }
   return 'f' + h1.toString(16) + h2.toString(16);
 }
+const API_FALLBACK = 'https://xiaomusite2026.loca.lt';
 /* XM_API_PROBE 多通道探测：同源 → 仓库公布的隧道地址 → 兜底地址 */
 const API_SAME_ORIGIN = (function(){
   const h = location.hostname;
