@@ -283,7 +283,7 @@ async function doLogin(){
     setTimeout(() => { closeLogin(); render(); }, 400);
   } catch(e){
     st.className = 'mstatus err';
-    st.innerHTML = esc(e.message) + ("https://xiaomusite2026.loca.lt" === location.origin ? '' :
+    st.innerHTML = esc(e.message) + ((apiOnline || "https://xiaomusite2026.loca.lt" === location.origin) ? '' :
       '<br><span style="color:#8b949e">主站连跨域接口被浏览器拦住了，<a href="https://xiaomusite2026.loca.lt/cpp-teams.html" style="color:#58a6ff">点这里从备用站登录</a>（首次打开需在提示页输入它显示的 IP）</span>');
   }
   $('lgGo').disabled = false;
