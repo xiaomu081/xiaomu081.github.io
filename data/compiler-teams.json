@@ -1,6 +1,18 @@
 {
-  "updated": "2026-12-29T13:27:42.982Z",
+  "updated": "2026-12-30T13:26:33.240Z",
   "teams": [
+    {
+      "id": "tmya658gozwlz",
+      "name": "一级",
+      "short": "GESP",
+      "intro": "刷题",
+      "access": "apply",
+      "listed": true,
+      "about": "点击申请",
+      "owner": "xiaomu",
+      "members": [],
+      "created": 1798637193240
+    },
     {
       "id": "tmy8qni5cd7xo",
       "name": "小木刷题",
