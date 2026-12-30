@@ -11,7 +11,14 @@
       "about": "点击申请",
       "owner": "xiaomu",
       "members": [],
-      "created": 1798637193240
+      "created": 1798637193240,
+      "requests": [
+        {
+          "u": "tester_xm",
+          "at": 1798638249765
+        }
+      ],
+      "updated": 1798638249765
     },
     {
       "id": "tmy8qni5cd7xo",
