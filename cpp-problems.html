@@ -457,18 +457,21 @@ const API_SAME_ORIGIN = (function(){
 })();
 let apiBaseCache = null;
 let apiOnline = false;
+/* XM_API_LOCAL 本机优先：自己电脑上打开时直连本地后端 */
 async function apiBase(){
   if (apiBaseCache !== null) return apiBaseCache;
   const cands = [];
   if (API_SAME_ORIGIN) cands.push('');
+  cands.push('http://127.0.0.1:8080', 'http://localhost:8080');
   try {
     const doc = await ghRead('data/compiler-api.json');
     if (doc && doc.json.url) cands.push(String(doc.json.url).replace(/\/$/, ''));
   } catch(e){}
   cands.push(API_FALLBACK);
   for (const c of cands) {
+    const isLocal = /127\.0\.0\.1|localhost/.test(c);
     try {
-      const r = await fetch(c + '/api/compiler/ping', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
+      const r = await fetch(c + '/api/compiler/ping', { cache: 'no-store', signal: AbortSignal.timeout(isLocal ? 3000 : 15000) });
       if (r.ok) { apiBaseCache = c; apiOnline = true; return c; }
     } catch(e){}
   }
