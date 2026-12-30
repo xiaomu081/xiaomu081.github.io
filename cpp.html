@@ -1733,6 +1733,7 @@ function tmFmtDate(ts){
 }
 function tmState(t){
   if (!session) return { k:'guest', txt:'登录后加入', cls:'' };
+  if (t.owner === session.u) return { k:'owner', txt:'创建者', cls:'done' };
   const mem = Array.isArray(t.members) ? t.members : [];
   if (mem.includes(session.u)) return { k:'member', txt:'已加入 ✓', cls:'done' };
   if ((Array.isArray(t.requests) ? t.requests : []).some(r => r.u === session.u)) return { k:'wait', txt:'审核中…', cls:'wait' };
