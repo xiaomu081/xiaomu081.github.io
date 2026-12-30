@@ -409,15 +409,34 @@ async function hashPass(salt, pass){
   for (let i = 0; i < s.length; i++) { h1 = Math.imul(h1 ^ s.charCodeAt(i), 16777619) >>> 0; h2 = Math.imul(h2 + s.charCodeAt(i), 2654435761) >>> 0; }
   return 'f' + h1.toString(16) + h2.toString(16);
 }
-const API_FALLBACK = 'https://xiaomusite2026.loca.lt';
+/* XM_API_PROBE 多通道探测：同源 → 仓库公布的隧道地址 → 兜底地址 */
+const API_SAME_ORIGIN = (function(){
+  const h = location.hostname;
+  if (!h) return false;
+  if (h === 'xiaomu081.github.io') return false;
+  if (h === 'localhost' || h === '127.0.0.1') return false;
+  if (/\.(doubao|feishu)\.link$/.test(h)) return false;
+  return true;
+})();
 let apiBaseCache = null;
+let apiOnline = false;
 async function apiBase(){
-  if (apiBaseCache) return apiBaseCache;
+  if (apiBaseCache !== null) return apiBaseCache;
+  const cands = [];
+  if (API_SAME_ORIGIN) cands.push('');
   try {
     const doc = await ghRead('data/compiler-api.json');
-    if (doc && doc.json.url) { apiBaseCache = String(doc.json.url).replace(/\/$/, ''); return apiBaseCache; }
+    if (doc && doc.json.url) cands.push(String(doc.json.url).replace(/\/$/, ''));
   } catch(e){}
-  apiBaseCache = API_FALLBACK;
+  cands.push(API_FALLBACK);
+  for (const c of cands) {
+    try {
+      const r = await fetch(c + '/api/compiler/ping', { cache: 'no-store', signal: AbortSignal.timeout(6000) });
+      if (r.ok) { apiBaseCache = c; apiOnline = true; return c; }
+    } catch(e){}
+  }
+  apiBaseCache = cands[cands.length - 1];
+  apiOnline = false;
   return apiBaseCache;
 }
 async function api(path, opts){
@@ -432,6 +451,11 @@ async function api(path, opts){
     let j = null; try { j = await r.json(); } catch(e){}
     if (!r.ok || !j || j.ok === false) throw new Error((j && j.error) || ('HTTP ' + r.status));
     return j;
+  } catch (e) {
+    if (/Failed to fetch|NetworkError|Load failed|已拦截跨源|aborted|AbortError/i.test(e.message || '')) {
+      throw new Error('后端服务暂时连不上（隧道掉线或需要验证一次）');
+    }
+    throw e;
   } finally { clearTimeout(timer); }
 }
 const SES_KEY = 'xmcpp_session';
