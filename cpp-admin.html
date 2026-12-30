@@ -174,6 +174,18 @@
   .tacts{position:absolute;right:8px;top:8px;display:flex;gap:5px;opacity:.35;transition:.15s}
   .tcard:hover .tacts{opacity:1}
   .tempty{grid-column:1/-1;color:#44546a;font-size:12.5px;padding:22px 4px;text-align:center;border:1px dashed var(--line);border-radius:12px}
+
+  /* XM_TEAM_REQ */
+  .tbtn-req{background:#2a1a3a;color:#d5b3ff;border:1px solid #4a2f6a}
+  .tbtn-req:hover{border-color:#a78bfa;color:#e9d9ff}
+  .tbtn-req b{color:#fff}
+  .treq{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#101722}
+  .treq .who{font-size:13px;font-weight:700;color:#e6edf3}
+  .treq .meta{font-size:11.5px;color:var(--dim)}
+  .treq .sp{margin-left:auto;display:flex;gap:6px}
+  .treq .ok{border-color:#2b6b52;color:#3ddc84;background:#0f2019}
+  .treq .no{border-color:#6b2f38;color:#f85149;background:#1d1114}
+  .treq-empty{text-align:center;color:#5d6b7b;font-size:12.5px;padding:26px 0}
 </style>
 </head>
 <body>
@@ -279,6 +291,7 @@
             </div>
             <button class="btn tbtn-mine" id="tMine">◎ 我的团队</button>
             <button class="btn tbtn-new" id="tAdd">＋ 创建团队</button>
+            <button class="btn tbtn-req" id="tReqs" style="display:none">📥 待审申请 <b id="tReqN">0</b></button>
           </div>
           <div class="tfilter">
             <span class="tl">团队权限</span>
@@ -383,6 +396,18 @@
 
 
 <!-- 创建 / 编辑团队 -->
+<div class="mask" id="tqMask">
+  <div class="modal" style="width:min(600px,94vw)">
+    <h3>📥 待审团队申请</h3>
+    <div class="sub">访客在「团队」页点「申请加入」后出现在这里。通过后他立刻成为该团队成员；驳回则清掉申请。</div>
+    <div id="tqList" style="max-height:48vh;overflow:auto"></div>
+    <div class="status" id="tqStatus"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+      <button class="btn btn-ghost" id="tqClose">关闭</button>
+    </div>
+  </div>
+</div>
+
 <div class="mask" id="tMask">
   <div class="modal" style="width:min(640px,94vw)">
     <h3 id="tmTitle">创建团队</h3>
@@ -1009,6 +1034,7 @@ function renderTeams(){
     '</div>';
   }).join('');
   $('tList').querySelectorAll('button[data-tact]').forEach(b => b.addEventListener('click', () => teamAction(b.dataset.tact, b.dataset.id)));
+  renderTeamReqBtn();
 }
 
 function openTeam(id){
@@ -1125,6 +1151,73 @@ $('tfListed').addEventListener('change', syncTeamCounters);
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { $('tMask').classList.remove('open'); $('mMask').classList.remove('open'); }
 });
+
+
+/* ================= XM_TEAM_REQ 待审团队申请 ================= */
+function teamReqList(){
+  const out = [];
+  for (const t of teams()) {
+    for (const r of (Array.isArray(t.requests) ? t.requests : [])) {
+      out.push({ tid: t.id, tname: t.name || '未命名团队', short: t.short || '', u: r.u, at: r.at });
+    }
+  }
+  out.sort((a, b) => (b.at || 0) - (a.at || 0));
+  return out;
+}
+function renderTeamReqBtn(){
+  const b = $('tReqs'); if (!b) return;
+  const n = teamReqList().length;
+  b.style.display = n ? '' : 'none';
+  const nb = $('tReqN'); if (nb) nb.textContent = n;
+}
+function renderTeamReqs(){
+  const box = $('tqList'); if (!box) return;
+  const list = teamReqList();
+  if (!list.length) {
+    box.innerHTML = '<div class="treq-empty">暂时没有待审申请。访客在团队页点「申请加入」后会出现在这里。</div>';
+    return;
+  }
+  box.innerHTML = list.map(r =>
+    '<div class="treq">'
+    + '<div><div class="who">' + esc(r.u) + '</div>'
+    + '<div class="meta">申请加入「' + esc(r.tname) + '」' + (r.short ? '（' + esc(r.short) + '）' : '') + ' · ' + (r.at ? fmtDate(r.at) : '') + '</div></div>'
+    + '<div class="sp"><button class="btn-mini ok" data-rq="approve" data-tid="' + esc(r.tid) + '" data-u="' + esc(r.u) + '">通过</button>'
+    + '<button class="btn-mini no" data-rq="reject" data-tid="' + esc(r.tid) + '" data-u="' + esc(r.u) + '">驳回</button></div>'
+    + '</div>').join('');
+  box.querySelectorAll('button[data-rq]').forEach(b => b.addEventListener('click', () => reviewTeamReq(b.dataset.tid, b.dataset.u, b.dataset.rq)));
+}
+function openTeamReqs(){
+  renderTeamReqs();
+  $('tqStatus').className = 'status'; $('tqStatus').textContent = '';
+  $('tqMask').classList.add('open');
+}
+async function reviewTeamReq(tid, u, action){
+  const list = teams();
+  const t = list.find(x => x.id === tid);
+  if (!t) { $('tqStatus').className = 'status err'; $('tqStatus').textContent = '团队不存在，可能被删除了'; return; }
+  t.requests = (Array.isArray(t.requests) ? t.requests : []).filter(r => r.u !== u);
+  if (action === 'approve') {
+    t.members = Array.isArray(t.members) ? t.members : [];
+    if (!t.members.includes(u)) t.members.push(u);
+  }
+  t.updated = Date.now();
+  const st = $('tqStatus');
+  st.className = 'status'; st.textContent = '提交中…';
+  try {
+    await ghWrite('data/compiler-teams.json', { updated: new Date().toISOString(), teams: list },
+      'compiler: ' + (action === 'approve' ? '通过' : '驳回') + ' 团队申请 ' + u + ' → ' + (t.name || tid));
+    teamsDoc = { sha: null, json: { updated: new Date().toISOString(), teams: list } };
+    st.className = 'status ok'; st.textContent = action === 'approve' ? ('已通过：' + u + ' 现在是「' + t.name + '」的成员') : ('已驳回 ' + u + ' 的申请');
+    renderTeams(); renderTeamReqs();
+  } catch (e) {
+    st.className = 'status err'; st.textContent = e.message;
+    await loadAll(); renderTeams(); renderTeamReqs();
+  }
+}
+$('tReqs').addEventListener('click', openTeamReqs);
+$('tqClose').addEventListener('click', () => $('tqMask').classList.remove('open'));
+$('tqMask').addEventListener('click', e => { if (e.target === $('tqMask')) $('tqMask').classList.remove('open'); });
+
 </script>
 </body>
 </html>
