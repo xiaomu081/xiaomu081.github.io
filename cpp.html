@@ -783,6 +783,7 @@ async function hashPass(salt, pass){
 const rndSalt = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
 /* ================= 后端 API（题目提交/成绩上传） ================= */
+const API_FALLBACK = 'https://xiaomusite2026.loca.lt';
 /* XM_API_PROBE 多通道探测：同源 → 仓库公布的隧道地址 → 兜底地址 */
 const API_SAME_ORIGIN = (function(){
   const h = location.hostname;
