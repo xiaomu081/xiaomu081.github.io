@@ -73,7 +73,7 @@
   .card:hover .acts{opacity:1}
   .act{border:1px solid var(--line2);background:#141c26;color:#c9d4df;border-radius:7px;padding:3px 9px;font-size:11px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
   .act:hover{border-color:#58a6ff;color:#58a6ff}
-  .joincol{flex:none;display:flex;align-items:flex-end;justify-content:center;padding:0 14px 13px 0}
+  .joincol{flex:none;display:flex;align-items:center;justify-content:center;padding:0 14px 0 0}
   .jbtn{border:1px solid #2e3947;background:#1a2532;color:#cfe0ef;border-radius:9px;padding:7px 14px;font-size:12.5px;cursor:pointer;white-space:nowrap}
   .jbtn:hover{border-color:var(--acc);color:var(--acc)}
   .jbtn.primary{background:linear-gradient(135deg,#35c48f,#1f9c72);border:none;color:#04120c;font-weight:700}
@@ -284,6 +284,7 @@ function fmtDate(ts){
 }
 function stateOf(t){
   if (!session) return { k:'guest', txt:'登录后加入', cls:'' };
+  if (t.owner === session.u) return { k:'owner', txt:'创建者', cls:'done' };
   if (Array.isArray(t.members) && t.members.includes(session.u)) return { k:'member', txt:'已加入 ✓', cls:'done' };
   if ((Array.isArray(t.requests) ? t.requests : []).some(r => r.u === session.u)) return { k:'wait', txt:'审核中…', cls:'wait' };
   if (t.access === 'private') return { k:'lock', txt:'需邀请', cls:'lock' };
