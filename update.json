@@ -1,7 +1,8 @@
 {
-  "versionName": "2.9",
-  "versionCode": 20,
-  "apkUrlAlt": "https://aka.doubaocdn.com/s/EvwLAAn2mT",
-  "apkUrl": "https://cdn.jsdelivr.net/gh/xiaomu081/xiaomu081.github.io@76295800f5691dcde066a8d4e599dd0b4387c5a3/SmartLauncher.apk",
-  "changelog": "1. 更新源改为 jsDelivr 镜像优先，国内可直接连；2. 下载失败会自动换 4 个地址重试，并显示失败原因；3. 仍下不动时新增「浏览器下载」兜底"
+  "apkUrl": "https://cdn.jsdelivr.net/gh/xiaomu081/xiaomu081.github.io@f8726e4ae12ffde198580cd4dea09191a564d9cb/SmartLauncher.apk",
+  "changelog": "1. 更新源顺序改为国内更通的镜像优先，并取所有源里最新的版本而不是第一个能连的；2. 下载地址改用 jsDelivr 固化链接，发版即生效不受缓存影响；3. 下载失败会显示系统给的原因，并可一键改用浏览器下载",
+  "versionName": "2.10",
+  "versionCode": 21,
+  "apkUrlAlt": "https://aka.doubaocdn.com/s/XlIHB8TOWW",
+  "raw": "https://raw.githubusercontent.com/xiaomu081/xiaomu081.github.io/main/SmartLauncher.apk"
 }
