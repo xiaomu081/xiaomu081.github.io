@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小木团队 · 团队列表</title>
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#121821; --panel2:#0e141c; --line:#232c38; --line2:#2e3947;
+    --text:#e6edf3; --dim:#8b949e; --acc:#35c48f; --acc2:#58a6ff; --warn:#e3b341; --err:#f85149;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font:14px/1.65 'Microsoft YaHei','PingFang SC',system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-thumb{background:#2b3644;border-radius:5px}
+
+  .top{height:54px;flex:none;display:flex;align-items:center;gap:10px;padding:0 18px;background:linear-gradient(90deg,#101823,#0d141d);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+  .logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:16px;letter-spacing:.5px}
+  .logo .box{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#58a6ff,#2f6fd0);display:flex;align-items:center;justify-content:center;font-size:15px}
+  .logo small{font-size:11px;color:var(--dim);font-weight:400;margin-left:2px}
+  .top .sp{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .btn{border:1px solid var(--line2);background:#18212c;color:var(--text);border-radius:8px;padding:7px 14px;font-size:13px;cursor:pointer;transition:.15s;text-decoration:none;display:inline-flex;align-items:center}
+  .btn:hover{border-color:var(--acc);color:var(--acc)}
+  .btn-ghost{background:transparent}
+  .btn.on{border-color:var(--acc);color:var(--acc)}
+
+  .wrap{flex:1;max-width:1180px;width:100%;margin:0 auto;padding:22px 18px 40px}
+
+  /* 控制面板 */
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:18px;box-shadow:0 8px 26px rgba(0,0,0,.25)}
+  .panel .ttl{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;margin-bottom:12px}
+  .panel .ttl small{font-weight:400;font-size:11.5px;color:var(--dim);margin-left:2px}
+  .prow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .qbox{flex:1;min-width:220px;display:flex;align-items:center;gap:8px;background:#090d12;border:1px solid var(--line2);border-radius:10px;padding:8px 12px}
+  .qbox input{flex:1;background:transparent;border:none;outline:none;color:var(--text);font-size:13.5px}
+  .qbox span{color:#5d6b7b;font-size:13px}
+  .pbtn{border:1px solid var(--line2);background:#151d27;color:#c9d4df;border-radius:9px;padding:8px 16px;font-size:13px;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:6px}
+  .pbtn:hover{color:#fff}
+  .pbtn.mine{border-color:#f0a020;color:#f0a020}
+  .pbtn.mine.on{background:#f0a020;color:#1a1206;font-weight:700}
+  .pbtn.create{border-color:#58a6ff;color:#58a6ff}
+  .pbtn.create:hover{background:#58a6ff;color:#04121f;font-weight:700}
+  .prow2{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+  .prow2 .lbl{font-size:12px;color:var(--dim);margin-right:2px}
+  .chip{border:1px solid var(--line2);background:#10161f;color:#9aa7b4;border-radius:20px;padding:5px 14px;font-size:12.5px;cursor:pointer;transition:.15s}
+  .chip:hover{color:#e6edf3}
+  .chip.on{font-weight:700}
+  .chip[data-f="all"].on{background:#58a6ff;border-color:#58a6ff;color:#04121f}
+  .chip[data-f="public"]{border-color:#1f6b4a;color:#3ddc84}
+  .chip[data-f="public"].on{background:#3ddc84;border-color:#3ddc84;color:#04170f}
+  .chip[data-f="apply"]{border-color:#6b5220;color:#f0a020}
+  .chip[data-f="apply"].on{background:#f0a020;border-color:#f0a020;color:#1a1206}
+  .chip[data-f="private"]{border-color:#6b2b3d;color:#ff6b8a}
+  .chip[data-f="private"].on{background:#ff6b8a;border-color:#ff6b8a;color:#1f0710}
+  .cnt{margin-left:auto;font-size:12px;color:#6f7d8c}
+  .cnt b{color:#c9d4df}
+
+  /* 卡片网格 */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+  .card{display:flex;border:1px solid var(--line);border-radius:13px;overflow:hidden;background:#0f151d;min-height:150px;position:relative;transition:.18s;box-shadow:0 4px 16px rgba(0,0,0,.22)}
+  .card:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(0,0,0,.35)}
+  .card.a-public{background:#0c1613;border-color:#1e3a2c}
+  .card.a-apply{background:#141009;border-color:#3d3117}
+  .card.a-private{background:#150d11;border-color:#3a2028}
+  .cover{width:92px;flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;letter-spacing:4px;writing-mode:vertical-rl;color:#04120c;padding:14px 0;text-align:center}
+  .main{flex:1;min-width:0;padding:13px 14px 11px;display:flex;flex-direction:column}
+  .name{font-size:16px;font-weight:800;line-height:1.35;padding-bottom:7px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .intro{font-size:12.5px;line-height:1.6;color:#93a1b0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:40px}
+  .foot{margin-top:auto;padding-top:9px;font-size:11px;color:#6f7d8c;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .perm{border-radius:5px;padding:0 7px;line-height:1.75;border:1px solid}
+  .hideflag{color:#5d6b7b}
+  .acts{position:absolute;top:10px;right:10px;display:flex;gap:6px;opacity:.45;transition:.18s}
+  .card:hover .acts{opacity:1}
+  .act{border:1px solid var(--line2);background:#141c26;color:#c9d4df;border-radius:7px;padding:3px 9px;font-size:11px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+  .act:hover{border-color:#58a6ff;color:#58a6ff}
+  .joincol{flex:none;display:flex;align-items:flex-end;justify-content:center;padding:0 14px 13px 0}
+  .jbtn{border:1px solid #2e3947;background:#1a2532;color:#cfe0ef;border-radius:9px;padding:7px 14px;font-size:12.5px;cursor:pointer;white-space:nowrap}
+  .jbtn:hover{border-color:var(--acc);color:var(--acc)}
+  .jbtn.primary{background:linear-gradient(135deg,#35c48f,#1f9c72);border:none;color:#04120c;font-weight:700}
+  .jbtn.primary:hover{filter:brightness(1.08)}
+  .jbtn.done{border-color:#2b4a3c;color:#3ddc84;background:#11201a;cursor:default}
+  .jbtn.wait{border-color:#5c4a1c;color:#f0a020;background:#1a1509;cursor:default}
+  .jbtn.lock{border-color:#3a2530;color:#8a6b78;background:#161014;cursor:default}
+  .empty{grid-column:1/-1;text-align:center;color:#5d6b7b;font-size:13px;padding:46px 0}
+
+  /* 弹窗 */
+  .mask{position:fixed;inset:0;background:rgba(4,8,12,.72);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:40;padding:16px}
+  .mask.open{display:flex}
+  .modal{width:min(430px,94vw);max-height:88vh;overflow:auto;background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:22px 24px}
+  .modal h3{font-size:16px;margin-bottom:4px}
+  .modal .sub{font-size:12.5px;color:var(--dim);margin-bottom:14px}
+  .modal label{display:block;font-size:12.5px;color:var(--dim);margin:10px 0 4px}
+  .modal input{width:100%;background:#0a0e13;color:var(--text);border:1px solid var(--line2);border-radius:8px;padding:9px 11px;font-size:13.5px}
+  .mstatus{font-size:12.5px;margin-top:10px;min-height:18px}
+  .mstatus.ok{color:var(--acc)} .mstatus.err{color:var(--err)}
+  .toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);background:#16202b;border:1px solid var(--acc);color:#dff5ea;border-radius:10px;padding:10px 18px;font-size:13px;z-index:60;opacity:0;pointer-events:none;transition:.25s}
+  .toast.show{opacity:1;bottom:44px}
+  .foot-note{margin-top:22px;font-size:12px;color:#5d6b7b;line-height:1.8}
+  @media (max-width:600px){
+    .grid{grid-template-columns:1fr}
+    .cover{width:70px;font-size:13px;letter-spacing:2px}
+    .joincol{padding:0 12px 12px 0}
+  }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="logo"><span class="box">🏛</span>小木团队<small>团队列表 · 加入</small></div>
+  <div class="sp">
+    <a class="btn btn-ghost" href="cpp.html">⌨ 编译器</a>
+    <a class="btn btn-ghost" href="cpp-problems.html">📚 题库</a>
+    <a class="btn btn-ghost" href="cpp-train.html">🏋 训练</a>
+    <a class="btn btn-ghost" id="adminLink" href="https://xiaomu081.github.io/cpp-admin.html" style="display:none">🛠 管理后台</a>
+    <button class="btn" id="userBtn">👤 登录</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="panel">
+    <div class="ttl">团队列表 <small>找到想进的团队，点右侧按钮加入</small></div>
+    <div class="prow">
+      <div class="qbox"><span>🔍</span><input id="q" placeholder="搜索团队名称、简称或简介…" autocomplete="off"></div>
+      <button class="pbtn mine" id="mineBtn">◎ 我的团队</button>
+      <button class="pbtn create" id="createBtn">＋ 创建团队</button>
+    </div>
+    <div class="prow2">
+      <span class="lbl">团队权限</span>
+      <button class="chip on" data-f="all">全部</button>
+      <button class="chip" data-f="public">公开团队</button>
+      <button class="chip" data-f="apply">保护团队</button>
+      <button class="chip" data-f="private">私有团队</button>
+      <span class="cnt" id="cnt"></span>
+    </div>
+  </div>
+
+  <div class="grid" id="grid"><div class="empty">正在加载团队…</div></div>
+
+  <div class="foot-note">
+    公开团队：点「加入」立刻进；保护团队：点「申请加入」后由博主在<b>管理后台 → 团队</b>审批；私有团队需要博主直接拉你进来。退出团队后会回到未加入状态，记录与成绩不会丢。
+  </div>
+</div>
+
+<!-- 登录弹窗 -->
+<div class="mask" id="loginMask">
+  <div class="modal">
+    <h3>👤 登录小木团队</h3>
+    <div class="sub">用博主开通的账号登录，加入团队、提交申请、记录成绩都要登录。</div>
+    <label>用户名</label>
+    <input id="lgUser" autocomplete="username" placeholder="例如 xiaomu">
+    <label>密码</label>
+    <input id="lgPass" type="password" autocomplete="current-password">
+    <div class="mstatus" id="lgStatus"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">
+      <button class="btn btn-ghost" id="lgCancel">取消</button>
+      <button class="btn" id="lgGo" style="border-color:#35c48f;color:#35c48f">登录</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ 基础 ============ */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let toastTimer = null;
+function toast(txt){
+  const t = $('toast'); t.textContent = txt; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+/* ============ GitHub 数据层 ============ */
+const REPO = 'xiaomu081/xiaomu081.github.io';
+const GH_API = 'https://api.github.com/repos/' + REPO + '/contents/';
+function unb64utf8(b64){
+  const bin = atob(b64.replace(/\s/g, ''));
+  return new TextDecoder('utf-8').decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+}
+async function ghRead(path){
+  try {
+    const r = await fetch(GH_API + path + '?t=' + Date.now(), { headers:{'Accept':'application/vnd.github+json'}, cache:'no-store' });
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    return { sha:j.sha, json:JSON.parse(unb64utf8(j.content)) };
+  } catch(e){
+    const r2 = await fetch('https://fastly.jsdelivr.net/gh/' + REPO + '@main/' + path + '?t=' + Date.now());
+    if (r2.status === 404) return null;
+    if (!r2.ok) throw new Error('读取 ' + path + ' 失败：HTTP ' + r2.status);
+    return { sha:null, json:await r2.json() };
+  }
+}
+
+/* ============ 后端 API ============ */
+const API_FALLBACK = 'https://xiaomusite2026.loca.lt';
+let apiBaseCache = null;
+async function apiBase(){
+  if (apiBaseCache) return apiBaseCache;
+  try {
+    const doc = await ghRead('data/compiler-api.json');
+    if (doc && doc.json.url) { apiBaseCache = String(doc.json.url).replace(/\/$/, ''); return apiBaseCache; }
+  } catch(e){}
+  apiBaseCache = API_FALLBACK;
+  return apiBaseCache;
+}
+async function api(path, opts){
+  opts = opts || {};
+  const base = await apiBase();
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 20000);
+  try {
+    const headers = { 'Content-Type':'application/json', 'bypass-tunnel-reminder':'true' };
+    if (opts.token) headers['Authorization'] = 'Bearer ' + opts.token;
+    const r = await fetch(base + '/api/compiler' + path, { method:opts.method || 'GET', headers, body:opts.body ? JSON.stringify(opts.body) : undefined, signal:ctrl.signal });
+    let j = null; try { j = await r.json(); } catch(e){}
+    if (!r.ok || !j || j.ok === false) throw new Error((j && j.error) || ('HTTP ' + r.status));
+    return j;
+  } finally { clearTimeout(timer); }
+}
+
+/* ============ 会话 ============ */
+const SES_KEY = 'xmcpp_session';
+let session = null;
+try { session = JSON.parse(localStorage.getItem(SES_KEY) || 'null'); } catch(e){}
+const isAdmin = () => session && session.role === 'admin';
+function updateUserBtn(){
+  const b = $('userBtn');
+  if (session) {
+    b.textContent = '👤 ' + session.u + (session.role === 'admin' ? '（博主）' : '') + ' · 退出';
+    b.classList.add('on');
+    b.onclick = logout;
+  } else {
+    b.textContent = '👤 登录';
+    b.classList.remove('on');
+    b.onclick = openLogin;
+  }
+  $('adminLink').style.display = isAdmin() ? '' : 'none';
+}
+function openLogin(){
+  $('loginMask').classList.add('open');
+  $('lgStatus').className = 'mstatus'; $('lgStatus').textContent = '';
+  if (session) { $('lgUser').value = session.u; }
+}
+function closeLogin(){ $('loginMask').classList.remove('open'); }
+async function doLogin(){
+  const u = $('lgUser').value.trim(), p = $('lgPass').value;
+  const st = $('lgStatus');
+  if (!u || !p) { st.className = 'mstatus err'; st.textContent = '请输入用户名和密码'; return; }
+  st.className = 'mstatus'; st.textContent = '登录中…';
+  $('lgGo').disabled = true;
+  try {
+    const j = await api('/login', { method:'POST', body:{ u, p } });
+    session = { u: j.u, role: j.role, apiToken: j.token };
+    localStorage.setItem(SES_KEY, JSON.stringify(session));
+    st.className = 'mstatus ok'; st.textContent = '登录成功';
+    updateUserBtn();
+    setTimeout(() => { closeLogin(); render(); }, 400);
+  } catch(e){
+    st.className = 'mstatus err'; st.textContent = e.message;
+  }
+  $('lgGo').disabled = false;
+}
+function logout(){
+  session = null; localStorage.removeItem(SES_KEY);
+  updateUserBtn(); render(); toast('已退出登录');
+}
+
+/* ============ 团队列表 ============ */
+const ACCESS = { public:'公开团队', apply:'保护团队', private:'私有团队' };
+const COLOR  = { public:'#3ddc84', apply:'#f0a020', private:'#ff6b8a' };
+const GRAD = [['#3ddc84','#128a5f'],['#58a6ff','#1f5fa8'],['#f0a020','#a8670d'],['#ff6b8a','#a8304c'],['#a78bfa','#5b3bb8'],['#38d9d9','#137a7a']];
+let teams = [], filter = 'all', q = '', mineOnly = false, loading = true, loadErr = '';
+
+function gradOf(t){
+  const s = String(t.id || t.short || 'x'); let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 997;
+  return GRAD[h % GRAD.length];
+}
+function fmtDate(ts){
+  if (!ts) return '';
+  const d = new Date(ts);
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function stateOf(t){
+  if (!session) return { k:'guest', txt:'登录后加入', cls:'' };
+  if (Array.isArray(t.members) && t.members.includes(session.u)) return { k:'member', txt:'已加入 ✓', cls:'done' };
+  if ((Array.isArray(t.requests) ? t.requests : []).some(r => r.u === session.u)) return { k:'wait', txt:'审核中…', cls:'wait' };
+  if (t.access === 'private') return { k:'lock', txt:'需邀请', cls:'lock' };
+  if (t.access === 'public') return { k:'join', txt:'加入', cls:'primary' };
+  return { k:'apply', txt:'申请加入', cls:'' };
+}
+async function load(){
+  loading = true; loadErr = ''; render();
+  try {
+    const d = await ghRead('data/compiler-teams.json');
+    const arr = (d && d.json && Array.isArray(d.json.teams)) ? d.json.teams : [];
+    teams = arr.filter(t => t && t.listed !== false);
+  } catch(e){ loadErr = e.message; teams = []; }
+  loading = false;
+  render();
+}
+function render(){
+  const g = $('grid'); if (!g) return;
+  if (loading) { g.innerHTML = '<div class="empty">正在加载团队…</div>'; $('cnt').textContent = ''; return; }
+  if (loadErr) { g.innerHTML = '<div class="empty">团队列表读取失败：' + esc(loadErr) + '<br><br><button class="pbtn" onclick="load()">重新读取</button></div>'; return; }
+  const kw = q.trim().toLowerCase();
+  const list = teams.filter(t => {
+    if (filter !== 'all' && t.access !== filter) return false;
+    if (mineOnly) {
+      const mem = Array.isArray(t.members) ? t.members : [];
+      if (!(session && (mem.includes(session.u) || t.owner === session.u))) return false;
+    }
+    if (!kw) return true;
+    return [t.name, t.short, t.intro, t.about].some(v => String(v || '').toLowerCase().includes(kw));
+  });
+  $('cnt').innerHTML = '筛选后 <b>' + list.length + '</b> / 共 <b>' + teams.length + '</b> 个团队';
+  if (!list.length) {
+    g.innerHTML = '<div class="empty">' + (teams.length ? '没有匹配的团队，换个关键词或权限筛选试试' : '还没有公开的团队，等博主在管理后台创建后再来看') + '</div>';
+    return;
+  }
+  g.innerHTML = list.map(t => {
+    const gd = gradOf(t), st = stateOf(t), color = COLOR[t.access] || '#8b949e';
+    const mem = Array.isArray(t.members) ? t.members : [];
+    const acts = [];
+    if (session && (mem.includes(session.u) || t.owner === session.u) && t.owner !== session.u) acts.push('<button class="act" data-act="leave" data-id="' + esc(t.id) + '">退出</button>');
+    if (isAdmin()) acts.push('<a class="act" href="https://xiaomu081.github.io/cpp-admin.html">管理</a>');
+    return '<div class="card a-' + esc(t.access || 'public') + '">'
+      + '<div class="cover" style="background:linear-gradient(165deg,' + gd[0] + ',' + gd[1] + ')">' + esc(t.short || t.name || '团队') + '</div>'
+      + '<div class="main">'
+      +   '<div class="name" style="color:' + color + '">' + esc(t.name || '未命名团队') + '</div>'
+      +   '<div class="intro">' + esc(t.intro || '这个团队还没写简介') + '</div>'
+      +   '<div class="foot">'
+      +     '<span>👤 ' + esc(t.owner || '-') + '</span>'
+      +     '<span>👥 ×' + mem.length + '</span>'
+      +     '<span class="perm" style="color:' + color + ';border-color:' + color + '55">' + (ACCESS[t.access] || '公开团队') + '</span>'
+      +     (t.listed === false ? '<span class="hideflag">隐藏</span>' : '')
+      +     '<span>🕐 ' + fmtDate(t.created) + '</span>'
+      +   '</div>'
+      + '</div>'
+      + '<div class="joincol"><button class="jbtn ' + st.cls + '" data-join="' + esc(t.id) + '" data-st="' + st.k + '">' + st.txt + '</button></div>'
+      + (acts.length ? '<div class="acts">' + acts.join('') + '</div>' : '')
+      + '</div>';
+  }).join('');
+}
+async function joinTeam(t){
+  if (!session) { openLogin(); toast('先登录才能加入团队'); return; }
+  if (!session.apiToken) { toast('登录状态较旧，请退出后重新登录'); return; }
+  try {
+    const j = await api('/team-join', { method:'POST', body:{ tid:t.id }, token:session.apiToken });
+    if (j.state === 'member') toast('已加入「' + t.name + '」✅');
+    else toast('已提交申请，等博主审批 ✅');
+    await load();
+  } catch(e){ toast(e.message); }
+}
+async function leaveTeam(t){
+  if (!session || !session.apiToken) { toast('登录状态较旧，请重新登录'); return; }
+  if (!confirm('确定退出「' + t.name + '」？')) return;
+  try { await api('/team-leave', { method:'POST', body:{ tid:t.id }, token:session.apiToken }); toast('已退出「' + t.name + '」'); await load(); }
+  catch(e){ toast(e.message); }
+}
+
+/* ============ 交互绑定 ============ */
+$('q').addEventListener('input', e => { q = e.target.value; render(); });
+document.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.chip').forEach(x => x.classList.remove('on'));
+  b.classList.add('on'); filter = b.dataset.f; render();
+}));
+$('mineBtn').addEventListener('click', () => {
+  mineOnly = !mineOnly;
+  $('mineBtn').classList.toggle('on', mineOnly);
+  render();
+});
+$('createBtn').addEventListener('click', () => {
+  if (!isAdmin()) { toast('只有博主能创建团队，去管理后台'); return; }
+  location.href = 'https://xiaomu081.github.io/cpp-admin.html';
+});
+$('grid').addEventListener('click', e => {
+  const jb = e.target.closest('[data-join]');
+  if (jb) {
+    const st = jb.dataset.st;
+    if (st === 'guest') { openLogin(); return; }
+    if (st === 'member' || st === 'wait' || st === 'lock') return;
+    const t = teams.find(x => x.id === jb.dataset.join);
+    if (t) joinTeam(t);
+    return;
+  }
+  const lb = e.target.closest('[data-act="leave"]');
+  if (lb) {
+    const t = teams.find(x => x.id === lb.dataset.id);
+    if (t) leaveTeam(t);
+  }
+});
+$('lgCancel').addEventListener('click', closeLogin);
+$('lgGo').addEventListener('click', doLogin);
+$('loginMask').addEventListener('click', e => { if (e.target === $('loginMask')) closeLogin(); });
+$('lgPass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+
+updateUserBtn();
+load();
+</script>
+</body>
+</html>
