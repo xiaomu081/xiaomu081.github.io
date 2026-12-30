@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-30T13:26:33.240Z",
+  "updated": 1798638271795,
   "teams": [
     {
       "id": "tmya658gozwlz",
@@ -12,12 +12,7 @@
       "owner": "xiaomu",
       "members": [],
       "created": 1798637193240,
-      "requests": [
-        {
-          "u": "tester_xm",
-          "at": 1798638249765
-        }
-      ],
+      "requests": [],
       "updated": 1798638249765
     },
     {
@@ -31,8 +26,7 @@
       "owner": "xiaomu",
       "members": [
         "xuan",
-        "liu",
-        "tester_xm"
+        "liu"
       ],
       "created": 1798550705568,
       "updated": 1798638240126
