@@ -101,6 +101,65 @@
     .cover{width:70px;font-size:13px;letter-spacing:2px}
     .joincol{padding:0 12px 12px 0}
   }
+  /* XM_TP_CSS 团队内页 */
+  .tp-head{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+  .tp-back{border:1px solid var(--line2);background:#151d27;color:#c9d4df;border-radius:8px;padding:6px 12px;font-size:12.5px;cursor:pointer}
+  .tp-back:hover{border-color:var(--acc2);color:var(--acc2)}
+  .tp-title{font-size:18px;font-weight:800;display:flex;align-items:center;gap:9px}
+  .tp-badge{font-size:11px;font-weight:400;border:1px solid;border-radius:6px;padding:1px 8px}
+  .tp-body{display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start}
+  @media(max-width:900px){.tp-body{grid-template-columns:1fr}}
+  .tp-main{min-width:0}
+  .tp-nav{display:flex;gap:5px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:14px;padding-bottom:9px}
+  .tp-nav button{border:1px solid transparent;background:transparent;color:#93a1b0;border-radius:8px;padding:6px 13px;font-size:13px;cursor:pointer}
+  .tp-nav button:hover{color:#e6edf3;background:#151d27}
+  .tp-nav button.on{background:#16212c;border-color:var(--acc2);color:var(--acc2);font-weight:700}
+  .tp-panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-height:340px}
+  .tp-tb{width:100%;border-collapse:collapse;font-size:12.8px}
+  .tp-tb th{text-align:left;color:#8b949e;font-weight:600;font-size:12px;padding:9px 10px;background:#0e141c;border-bottom:1px solid var(--line);white-space:nowrap}
+  .tp-tb td{padding:9px 10px;border-bottom:1px solid #1a222c;color:#c9d4df}
+  .tp-tb tr:hover td{background:#111925}
+  .tp-tb .t{color:#e6edf3;text-decoration:none}
+  .tp-tb .t:hover{color:var(--acc2)}
+  .tp-tb .mini{border:1px solid #3a2530;background:transparent;color:#ff6b8a;border-radius:6px;padding:2px 8px;font-size:11px;cursor:pointer}
+  .bar{height:6px;border-radius:4px;background:#1a222c;overflow:hidden;min-width:56px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#35c48f,#2f9dd6)}
+  .tp-empty{color:#5d6b7b;font-size:13px;text-align:center;padding:50px 0}
+  .tp-side .tp-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+  .tp-card-t{font-size:13px;font-weight:700;color:#9fb0c1;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  .tp-dl{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:5px 0}
+  .tp-dl .k{color:#8b949e;flex:none}
+  .tp-dl .v{color:#dfe8f1;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tp-exit{width:100%;margin-top:12px;border:1px solid #6b2b3d;background:#1c0f14;color:#ff6b8a;border-radius:8px;padding:8px;font-size:12.5px;cursor:pointer}
+  .tp-exit:hover{background:#ff6b8a;color:#1f0710}
+  .tp-exit.dim{border-color:var(--line2);background:#151d27;color:#8b949e;cursor:default}
+  .tp-kv{display:flex;justify-content:space-between;font-size:12.5px;color:#8b949e;padding:4px 0}
+  .tp-kv b{color:#e6edf3;font-size:14px}
+  .tp-sec{margin-bottom:18px}
+  .tp-sec h4{font-size:13.5px;color:#9fb0c1;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+  .tp-notice{background:#0f1a14;border:1px solid #1e3a2c;border-radius:10px;padding:11px 13px;font-size:13px;color:#bfe3cf;line-height:1.75;white-space:pre-wrap}
+  .tp-about{font-size:13px;color:#a9b6c3;line-height:1.8;white-space:pre-wrap}
+  .tp-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+  @media(max-width:600px){.tp-row{grid-template-columns:repeat(2,1fr)}}
+  .tp-st{background:#0f151d;border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}
+  .tp-st b{display:block;font-size:20px;color:var(--acc2)}
+  .tp-st span{font-size:11.5px;color:#8b949e}
+  .tp-post{border-bottom:1px solid #1a222c;padding:12px 2px}
+  .tp-post .h{font-size:13.5px;color:#e6edf3;font-weight:600}
+  .tp-post .m{font-size:11.5px;color:#6f7d8c;margin-top:3px}
+  .tp-post .b{font-size:12.8px;color:#a9b6c3;margin-top:6px;white-space:pre-wrap}
+  .tp-add{border:1px dashed #2e3947;background:transparent;color:#8b949e;border-radius:8px;padding:7px 13px;font-size:12.5px;cursor:pointer;margin-bottom:12px}
+  .tp-add:hover{border-color:var(--acc);color:var(--acc)}
+  .tp-tools{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+  .tp-tools .lbl{font-size:12px;color:#8b949e}
+  .tp-mask{position:fixed;inset:0;background:rgba(4,8,12,.72);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:70;padding:16px}
+  .tp-mask.open{display:flex}
+  .tp-mdl{width:min(470px,94vw);max-height:86vh;overflow:auto;background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:20px 22px}
+  .tp-mdl h3{font-size:15px;margin-bottom:12px}
+  .tp-mdl label{display:block;font-size:12.5px;color:#8b949e;margin:10px 0 4px}
+  .tp-mdl input,.tp-mdl textarea,.tp-mdl select{width:100%;background:#0a0e13;color:#e6edf3;border:1px solid var(--line2);border-radius:8px;padding:9px 11px;font-size:13px;font-family:inherit}
+  .tp-mdl textarea{min-height:96px;resize:vertical}
+  .tp-mdl-acts{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
 </style>
 </head>
 <body>
@@ -117,6 +176,60 @@
 </div>
 
 <div class="wrap">
+<!-- XM_TP_HTML 团队内页 -->
+  <div id="tpView" hidden>
+    <div class="tp-head">
+      <button class="tp-back" id="tpBack">← 返回团队列表</button>
+      <div class="tp-title"><span>🏛</span><span id="tpName">团队</span><span class="tp-badge" id="tpBadge"></span></div>
+    </div>
+    <div class="tp-body">
+      <div class="tp-main">
+        <div class="tp-nav" id="tpNav">
+          <button data-m="home">首页</button>
+          <button data-m="problems">题目</button>
+          <button data-m="trainings">训练</button>
+          <button data-m="contests">比赛</button>
+          <button data-m="evals">评测</button>
+          <button data-m="posts">讨论</button>
+          <button data-m="members">成员</button>
+          <button data-m="rank">排行榜</button>
+        </div>
+        <div class="tp-panel" id="tpPanel"><div class="tp-empty">正在加载…</div></div>
+      </div>
+      <aside class="tp-side">
+        <div class="tp-card">
+          <div class="tp-card-t">团队信息</div>
+          <div class="tp-dl"><span class="k">团队名称</span><span class="v" id="sdName">-</span></div>
+          <div class="tp-dl"><span class="k">团队负责人</span><span class="v" id="sdOwner">-</span></div>
+          <div class="tp-dl"><span class="k">团队权限</span><span class="v" id="sdAccess">-</span></div>
+          <div class="tp-dl"><span class="k">创建时间</span><span class="v" id="sdCreated">-</span></div>
+          <div class="tp-dl"><span class="k">团队编号</span><span class="v" id="sdId">-</span></div>
+          <button class="tp-exit" id="tpExit">退出团队</button>
+        </div>
+        <div class="tp-card">
+          <div class="tp-card-t">团队数据</div>
+          <div class="tp-kv"><span>成员</span><b id="stM">0</b></div>
+          <div class="tp-kv"><span>题目</span><b id="stP">0</b></div>
+          <div class="tp-kv"><span>通过</span><b id="stA">0</b></div>
+          <div class="tp-kv"><span>提交</span><b id="stS">0</b></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+<!-- XM_TP_MASK 团队内页弹窗 -->
+<div class="tp-mask" id="tpMask">
+  <div class="tp-mdl">
+    <h3 id="tpMdlTitle">编辑</h3>
+    <div id="tpMdlBody"></div>
+    <div class="tp-mdl-acts">
+      <button class="btn btn-ghost" id="tpMdlCancel">取消</button>
+      <button class="btn" id="tpMdlOk" style="border-color:#35c48f;color:#35c48f">保存</button>
+    </div>
+  </div>
+</div>
+
+  <div id="listView">
   <div class="panel">
     <div class="ttl">团队列表 <small>找到想进的团队，点右侧按钮加入</small></div>
     <div class="prow">
@@ -135,6 +248,8 @@
   </div>
 
   <div class="grid" id="grid"><div class="empty">正在加载团队…</div></div>
+
+  </div>
 
   <div class="foot-note">
     公开团队：点「加入」立刻进；保护团队：点「申请加入」后由博主在<b>管理后台 → 团队</b>审批；私有团队需要博主直接拉你进来。退出团队后会回到未加入状态，记录与成绩不会丢。
@@ -426,6 +541,313 @@ $('lgCancel').addEventListener('click', closeLogin);
 $('lgGo').addEventListener('click', doLogin);
 $('loginMask').addEventListener('click', e => { if (e.target === $('loginMask')) closeLogin(); });
 $('lgPass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+
+/* XM_TP_JS 团队内页 */
+let tpTid = null, tpData = null, tpMod = 'home', tpEvalMine = false, tpMdlSubmit = null;
+const TPACC = { public: '公开团队', apply: '保护团队', private: '私有团队' };
+
+function tpShow(on) {
+  const lv = document.getElementById('listView'), tv = document.getElementById('tpView');
+  if (lv) lv.hidden = !!on;
+  if (tv) tv.hidden = !on;
+  window.scrollTo(0, 0);
+}
+function tpNavSet() {
+  const nav = document.getElementById('tpNav');
+  if (!nav) return;
+  const items = [['home', '首页'], ['problems', '题目'], ['trainings', '训练'], ['contests', '比赛'], ['evals', '评测'], ['posts', '讨论'], ['members', '成员'], ['rank', '排行榜']];
+  nav.innerHTML = items.map(it => {
+    const on = it[0] === tpMod;
+    return '<button data-m="' + it[0] + '" style="border:1px solid ' + (on ? '#58a6ff' : 'transparent') + ';background:' + (on ? '#16212c' : 'transparent') + ';color:' + (on ? '#58a6ff' : '#93a1b0') + ';font-weight:' + (on ? '700' : '400') + ';border-radius:8px;padding:6px 13px;font-size:13px;cursor:pointer">' + it[1] + '</button>';
+  }).join('');
+  nav.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    tpMod = b.dataset.m; tpNavSet(); tpRender();
+  }));
+}
+async function tpOpen(tid) {
+  if (!session) { openLogin(); toast('登录后才能进入团队'); return; }
+  tpTid = tid; tpMod = 'home'; tpShow(true); tpNavSet();
+  document.getElementById('tpName').textContent = '加载中…';
+  document.getElementById('tpPanel').innerHTML = '<div class="tp-empty">正在加载团队数据…</div>';
+  try {
+    const j = await api('/team-detail?tid=' + encodeURIComponent(tid), { token: session.apiToken });
+    tpData = j;
+    tpHead();
+    tpRender();
+  } catch (e) {
+    document.getElementById('tpPanel').innerHTML = '<div class="tp-empty">' + esc(e.message) + '</div>';
+    toast(e.message);
+  }
+}
+function tpHead() {
+  const t = tpData.team;
+  document.getElementById('tpName').textContent = t.name || '团队';
+  const bd = document.getElementById('tpBadge');
+  const col = COLOR[t.access] || '#8b949e';
+  bd.textContent = TPACC[t.access] || '';
+  bd.style.color = col;
+  bd.style.borderColor = col + '66';
+  document.getElementById('sdName').textContent = t.name || '-';
+  document.getElementById('sdOwner').textContent = t.owner || '-';
+  document.getElementById('sdAccess').textContent = TPACC[t.access] || '-';
+  document.getElementById('sdCreated').textContent = fmtDate(t.created) || '-';
+  document.getElementById('sdId').textContent = t.id || '-';
+  document.getElementById('stM').textContent = tpData.stats.members;
+  document.getElementById('stP').textContent = tpData.stats.problems;
+  document.getElementById('stA').textContent = tpData.stats.ac;
+  document.getElementById('stS').textContent = tpData.stats.submits;
+  const ex = document.getElementById('tpExit');
+  if (session && t.owner === session.u) {
+    ex.textContent = '你是创建者';
+    ex.className = 'tp-exit dim';
+  } else {
+    ex.textContent = '退出团队';
+    ex.className = 'tp-exit';
+  }
+}
+function tpTable(heads, rowsHtml, emptyText) {
+  if (!rowsHtml.length) return '<div class="tp-empty">' + esc(emptyText || '暂无数据') + '</div>';
+  return '<table class="tp-tb"><thead><tr>' + heads.map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>'
+    + rowsHtml.join('') + '</tbody></table>';
+}
+function tpRender() {
+  const p = document.getElementById('tpPanel');
+  const t = tpData.team, d = tpData;
+  const canEdit = d.me.canEdit;
+  if (tpMod === 'home') {
+    const notice = t.notice ? esc(t.notice) : '<span style="color:#5d6b7b">还没有公告' + (canEdit ? '，点右侧「编辑公告」写一条' : '，等创建者发布') + '</span>';
+    p.innerHTML =
+      '<div class="tp-sec"><h4>📢 团队公告' + (canEdit ? '<button class="tp-add" id="tpEditNotice" style="margin:0 0 0 auto">编辑公告</button>' : '') + '</h4>'
+      + '<div class="tp-notice">' + notice + '</div></div>'
+      + '<div class="tp-row">'
+      + '<div class="tp-st"><b>' + d.stats.members + '</b><span>成员</span></div>'
+      + '<div class="tp-st"><b>' + d.stats.problems + '</b><span>团队题目</span></div>'
+      + '<div class="tp-st"><b>' + d.stats.ac + '</b><span>累计通过</span></div>'
+      + '<div class="tp-st"><b>' + d.stats.submits + '</b><span>累计提交</span></div>'
+      + '</div>'
+      + '<div class="tp-sec"><h4>📖 团队简介</h4><div class="tp-about">' + esc(t.about || t.intro || '这个团队还没写简介') + '</div></div>';
+    const bn = document.getElementById('tpEditNotice');
+    if (bn) bn.addEventListener('click', tpEditNotice);
+    return;
+  }
+  if (tpMod === 'problems') {
+    const rows = d.problems.map((x, i) => '<tr>'
+      + '<td style="color:#5d6b7b">' + (i + 1) + '</td>'
+      + '<td><a class="t" href="cpp-problems.html" title="去题库做题">' + esc(x.title) + '</a></td>'
+      + '<td style="color:#e3b341">' + esc(x.diff) + '</td>'
+      + '<td style="color:#8b949e">' + esc(x.tags || '-') + '</td>'
+      + '<td>' + x.score + '</td>'
+      + '<td>' + x.ac + '</td>'
+      + '<td><div style="display:flex;align-items:center;gap:8px"><div class="bar"><i style="width:' + x.acRate + '%"></i></div><span style="font-size:11.5px;color:#8b949e">' + x.acRate + '%</span></div></td>'
+      + '</tr>');
+    p.innerHTML = '<div class="tp-tools"><span class="lbl">共 ' + d.problems.length + ' 道题，来自共享题库，做完自动记录到团队成绩</span></div>'
+      + tpTable(['#', '题目', '难度', '标签', '基础分', '通过人数', 'AC 通过率'], rows, '题库还没有题目');
+    return;
+  }
+  if (tpMod === 'trainings') {
+    const rows = d.trainings.map((x, i) => '<tr>'
+      + '<td style="color:#5d6b7b">' + (x.no || (i + 1)) + '</td>'
+      + '<td class="t">' + esc(x.title) + '</td>'
+      + '<td style="color:' + (x.access === '私有训练' ? '#ff6b8a' : '#3ddc84') + '">' + esc(x.access || '公开训练') + '</td>'
+      + '<td style="color:#8b949e">' + esc(x.cat || '-') + '</td>'
+      + '<td>' + (x.count || 0) + '</td>'
+      + '<td style="color:#8b949e">' + esc(x.author || t.owner) + '</td>'
+      + '<td style="color:#6f7d8c">' + (fmtDate(x.updated) || '-') + '</td>'
+      + '</tr>');
+    p.innerHTML = (canEdit ? '<div class="tp-tools"><button class="tp-add" id="tpAddTr">＋ 新建训练</button></div>' : '')
+      + tpTable(['编号', '标题', '权限', '分类', '题目数', '作者', '最近更新'], rows, canEdit ? '还没有训练，点上面「新建训练」建一个' : '还没有训练');
+    const b = document.getElementById('tpAddTr');
+    if (b) b.addEventListener('click', tpAddTraining);
+    return;
+  }
+  if (tpMod === 'contests') {
+    const items = d.contests.map(x => '<div class="tp-post"><div class="h">🏁 ' + esc(x.title) + '</div>'
+      + '<div class="m">' + esc(x.date || '') + (x.note ? ' · ' + esc(x.note) : '') + '</div></div>');
+    p.innerHTML = (canEdit ? '<div class="tp-tools"><button class="tp-add" id="tpAddCt">＋ 新建比赛</button></div>' : '')
+      + (items.length ? items.join('') : '<div class="tp-empty">' + (canEdit ? '还没有比赛，点上面「新建比赛」建一个' : '还没有比赛') + '</div>');
+    const b = document.getElementById('tpAddCt');
+    if (b) b.addEventListener('click', tpAddContest);
+    return;
+  }
+  if (tpMod === 'evals') {
+    let list = d.evals;
+    if (tpEvalMine) list = list.filter(x => session && x.u === session.u);
+    const rows = list.map(x => '<tr>'
+      + '<td>' + (x.passed ? '<span style="color:#3ddc84">✓ 通过</span>' : '<span style="color:#f85149">✗ 未通过</span>') + '</td>'
+      + '<td><a class="t" href="cpp-problems.html">' + esc(x.title) + '</a></td>'
+      + '<td style="color:#8b949e">' + esc(x.u) + '</td>'
+      + '<td>' + x.attempts + '</td>'
+      + '<td style="color:#6f7d8c">' + (x.lastAt ? new Date(x.lastAt).toLocaleString('zh-CN', { hour12: false }) : '-') + '</td>'
+      + '</tr>');
+    p.innerHTML = '<div class="tp-tools"><span class="lbl">团队成员的判题记录（最新在前）</span>'
+      + '<button class="tp-add" id="tpEvalAll" style="margin:0 0 0 auto' + (tpEvalMine ? '' : ';border-color:#58a6ff;color:#58a6ff') + '">全部</button>'
+      + '<button class="tp-add" id="tpEvalMine" style="margin:0' + (tpEvalMine ? ';border-color:#58a6ff;color:#58a6ff' : '') + '">我的</button>'
+      + '<button class="tp-add" id="tpEvalRe" style="margin:0">刷新</button></div>'
+      + tpTable(['状态', '题目', '用户', '提交次数', '时间'], rows, '还没有判题记录，去题库做几道题就有了');
+    const self = this;
+    document.getElementById('tpEvalAll').addEventListener('click', () => { tpEvalMine = false; tpRender(); });
+    document.getElementById('tpEvalMine').addEventListener('click', () => { tpEvalMine = true; tpRender(); });
+    document.getElementById('tpEvalRe').addEventListener('click', () => { toast('正在刷新…'); tpOpen(tpTid); });
+    return;
+  }
+  if (tpMod === 'posts') {
+    const items = d.posts.map(x => '<div class="tp-post"><div class="h">' + esc(x.title) + '</div>'
+      + '<div class="m">' + esc(x.u) + ' · ' + new Date(x.at).toLocaleString('zh-CN', { hour12: false }) + '</div>'
+      + (x.body ? '<div class="b">' + esc(x.body) + '</div>' : '') + '</div>');
+    const canPost = d.me.isMember;
+    p.innerHTML = (canPost ? '<div class="tp-tools"><button class="tp-add" id="tpAddPost">＋ 发起讨论</button></div>'
+      : '<div class="tp-tools"><span class="lbl">加入团队后才能发帖</span></div>')
+      + (items.length ? items.join('') : '<div class="tp-empty">还没有讨论，' + (canPost ? '点上面「发起讨论」开个话题' : '') + '</div>');
+    const b = document.getElementById('tpAddPost');
+    if (b) b.addEventListener('click', tpAddPost);
+    return;
+  }
+  if (tpMod === 'members') {
+    const rows = d.members.map(x => '<tr>'
+      + '<td><span style="color:' + (x.role === 'owner' ? '#f0a020' : '#e6edf3') + '">' + esc(x.u) + '</span></td>'
+      + '<td>' + (x.role === 'owner' ? '<span style="color:#f0a020">创建者</span>' : '成员') + '</td>'
+      + '<td style="color:#6f7d8c">' + (fmtDate(x.at) || '-') + '</td>'
+      + '<td>' + (canEdit && x.role !== 'owner' ? '<button class="mini" data-kick="' + esc(x.u) + '">移出</button>' : '-') + '</td>'
+      + '</tr>');
+    p.innerHTML = '<div class="tp-tools"><span class="lbl">共 ' + d.members.length + ' 名成员</span></div>'
+      + tpTable(['用户名', '成员权限', '加入时间', '操作'], rows, '还没有成员');
+    p.querySelectorAll('[data-kick]').forEach(b => b.addEventListener('click', () => tpKick(b.dataset.kick)));
+    return;
+  }
+  if (tpMod === 'rank') {
+    const rows = d.leaderboard.map((x, i) => '<tr>'
+      + '<td style="color:' + (i < 3 ? '#f0a020' : '#5d6b7b') + '">' + (i + 1) + '</td>'
+      + '<td style="color:#e6edf3">' + esc(x.u) + (t.owner === x.u ? ' <span style="color:#f0a020;font-size:11px">创建者</span>' : '') + '</td>'
+      + '<td style="color:#3ddc84">' + x.ac + '</td>'
+      + '<td>' + x.sub + '</td>'
+      + '<td><div style="display:flex;align-items:center;gap:8px"><div class="bar"><i style="width:' + (x.sub ? Math.round(x.ac / x.sub * 100) : 0) + '%"></i></div><span style="font-size:11.5px;color:#8b949e">' + (x.sub ? Math.round(x.ac / x.sub * 100) : 0) + '%</span></div></td>'
+      + '</tr>');
+    p.innerHTML = '<div class="tp-tools"><span class="lbl">按团队内通过题数排序</span></div>'
+      + tpTable(['名次', '用户', '通过题数', '提交次数', '通过率'], rows, '还没有成员答题数据');
+    return;
+  }
+}
+/* ---- 弹窗 ---- */
+function tpModal(title, html, onSubmit) {
+  document.getElementById('tpMdlTitle').textContent = title;
+  document.getElementById('tpMdlBody').innerHTML = html;
+  document.getElementById('tpMask').classList.add('open');
+  tpMdlSubmit = onSubmit;
+}
+function tpModalClose() {
+  document.getElementById('tpMask').classList.remove('open');
+  tpMdlSubmit = null;
+}
+async function tpSave(patch) {
+  await api('/team-config', { method: 'POST', body: { tid: tpTid, patch }, token: session.apiToken });
+  await tpOpen(tpTid);
+}
+function tpEditNotice() {
+  tpModal('编辑团队公告', '<label>公告内容</label><textarea id="tpNt">' + esc(tpData.team.notice || '') + '</textarea>', async () => {
+    const v = document.getElementById('tpNt').value;
+    tpModalClose();
+    try { await tpSave({ notice: v }); toast('公告已更新 ✅'); } catch (e) { toast(e.message); }
+  });
+}
+function tpAddTraining() {
+  tpModal('新建训练',
+    '<label>训练标题</label><input id="tpTrT" placeholder="例如 循环与数组 专项训练">'
+    + '<label>分类</label><input id="tpTrC" placeholder="例如 语法基础 / 数组 / 递归">'
+    + '<label>题目数</label><input id="tpTrN" type="number" value="5" min="1">'
+    + '<label>权限</label><select id="tpTrA"><option>公开训练</option><option>私有训练</option></select>',
+    async () => {
+      const title = document.getElementById('tpTrT').value.trim();
+      const cat = document.getElementById('tpTrC').value.trim();
+      const count = Number(document.getElementById('tpTrN').value || 0);
+      const access = document.getElementById('tpTrA').value;
+      if (!title) { toast('请填写训练标题'); return; }
+      tpModalClose();
+      const arr = (tpData.trainings || []).slice();
+      arr.unshift({ id: 't' + Date.now().toString(36), no: arr.length + 1, title, cat, count, access, author: session.u, updated: Date.now() });
+      try { await tpSave({ trainings: arr }); toast('训练已创建 ✅'); } catch (e) { toast(e.message); }
+    });
+}
+function tpAddContest() {
+  tpModal('新建比赛',
+    '<label>比赛标题</label><input id="tpCtT" placeholder="例如 12月循环测试">'
+    + '<label>时间</label><input id="tpCtD" placeholder="例如 2026-12-31 19:00">'
+    + '<label>说明（可留空）</label><textarea id="tpCtN"></textarea>',
+    async () => {
+      const title = document.getElementById('tpCtT').value.trim();
+      const date = document.getElementById('tpCtD').value.trim();
+      const note = document.getElementById('tpCtN').value.trim();
+      if (!title) { toast('请填写比赛标题'); return; }
+      tpModalClose();
+      const arr = (tpData.contests || []).slice();
+      arr.unshift({ id: 'c' + Date.now().toString(36), title, date, note });
+      try { await tpSave({ contests: arr }); toast('比赛已创建 ✅'); } catch (e) { toast(e.message); }
+    });
+}
+function tpAddPost() {
+  tpModal('发起讨论',
+    '<label>标题</label><input id="tpPsT" placeholder="例如 这道题为什么超时">'
+    + '<label>内容</label><textarea id="tpPsB" placeholder="说清楚问题或想法"></textarea>',
+    async () => {
+      const title = document.getElementById('tpPsT').value.trim();
+      const body = document.getElementById('tpPsB').value.trim();
+      if (!title) { toast('请填写标题'); return; }
+      tpModalClose();
+      try {
+        await api('/team-post', { method: 'POST', body: { tid: tpTid, title, body }, token: session.apiToken });
+        await tpOpen(tpTid);
+        tpMod = 'posts'; tpNavSet(); tpRender();
+        toast('讨论已发布 ✅');
+      } catch (e) { toast(e.message); }
+    });
+}
+async function tpKick(u) {
+  if (!confirm('把 ' + u + ' 移出团队？')) return;
+  try {
+    await api('/team-kick', { method: 'POST', body: { tid: tpTid, u }, token: session.apiToken });
+    toast('已移出 ' + u);
+    await tpOpen(tpTid); tpMod = 'members'; tpNavSet(); tpRender(); await load();
+  } catch (e) { toast(e.message); }
+}
+/* ---- 事件 ---- */
+document.getElementById('tpBack').addEventListener('click', () => {
+  tpShow(false); tpData = null; tpTid = null;
+  load();
+});
+document.querySelectorAll('#tpNav button').forEach(b => b.addEventListener('click', () => {
+  tpMod = b.dataset.m; tpNavSet(); tpRender();
+}));
+document.getElementById('tpExit').addEventListener('click', async () => {
+  if (!tpData) return;
+  const t = tpData.team;
+  if (session && t.owner === session.u) { toast('你是创建者，不能退出团队'); return; }
+  if (!confirm('确定退出「' + t.name + '」？')) return;
+  try {
+    await api('/team-leave', { method: 'POST', body: { tid: t.id }, token: session.apiToken });
+    toast('已退出「' + t.name + '」');
+    tpShow(false); tpTid = null; tpData = null;
+    await load();
+  } catch (e) { toast(e.message); }
+});
+document.getElementById('tpMdlCancel').addEventListener('click', tpModalClose);
+document.getElementById('tpMdlOk').addEventListener('click', () => { if (tpMdlSubmit) tpMdlSubmit(); });
+document.getElementById('tpMask').addEventListener('click', e => { if (e.target.id === 'tpMask') tpModalClose(); });
+/* 点卡片进入团队主页 */
+document.getElementById('grid').addEventListener('click', e => {
+  if (e.target.closest('[data-join]') || e.target.closest('a') || e.target.closest('[data-act]')) return;
+  const card = e.target.closest('.card');
+  if (!card) return;
+  const jb = card.querySelector('[data-join]');
+  if (!jb) return;
+  const st = jb.dataset.st;
+  if (st === 'member' || st === 'owner' || isAdmin()) tpOpen(jb.dataset.join);
+  else toast('点右侧加入（或申请）后就能进入团队主页');
+});
+/* 支持 ?tid= 直达 */
+(function () {
+  const m = location.search.match(/[?&]tid=([^&]+)/);
+  if (m) { const id = decodeURIComponent(m[1]); if (session) setTimeout(() => tpOpen(id), 400); }
+})();
+
 
 updateUserBtn();
 load();
