@@ -1,5 +1,5 @@
 {
-  "updated": 1798638271795,
+  "updated": "2026-12-31T10:51:54.316Z",
   "teams": [
     {
       "id": "tmya658gozwlz",
@@ -10,15 +10,12 @@
       "listed": true,
       "about": "点击申请",
       "owner": "xiaomu",
-      "members": [],
-      "created": 1798637193240,
-      "requests": [
-        {
-          "u": "tester_xm",
-          "at": 1798714062024
-        }
+      "members": [
+        "tester_xm"
       ],
-      "updated": 1798714062024
+      "created": 1798637193240,
+      "requests": [],
+      "updated": 1798714314316
     },
     {
       "id": "tmy8qni5cd7xo",
