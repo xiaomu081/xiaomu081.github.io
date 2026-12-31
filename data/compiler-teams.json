@@ -31,10 +31,14 @@
       "owner": "xiaomu",
       "members": [
         "xuan",
-        "liu"
+        "liu",
+        "tester_xm"
       ],
       "created": 1798550705568,
-      "updated": 1798714078168
+      "updated": 1798720251899,
+      "joined": {
+        "tester_xm": 1798720251899
+      }
     }
   ]
 }
